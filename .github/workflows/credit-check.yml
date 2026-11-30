@@ -1,0 +1,48 @@
+# Introduced-commit identity check.
+# TRIPWIRE VALUE ONLY: this in-repo workflow is a self-certifying validator
+# (a wrong-identity commit that edits or deletes it runs its own version or
+# none). It is not the enforcement mechanism; full-history enforcement is the
+# external credit App's ancestry admission plus branch protections.
+# Fails CI loudly when a newly introduced commit has a wrong author or
+# committer, on every push and pull request.
+name: Credit
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  credit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch event boundary commits (pull_request)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin "${{ github.event.pull_request.base.sha }}"
+          # Advertised PR ref: served for open PRs INCLUDING FORKS, so fork
+          # heads are fetchable without secrets. If the ref is absent (e.g. PR
+          # closed mid-run) this step fails and the job fails closed. A first
+          # fork PR failing here is a boundary event, not proof of attack -
+          # investigate before any exception, and any exception is David's
+          # per-repo grant. TRUST BOUNDARY: the checker only READS git objects
+          # (rev-list / cat-file); PR content is never checked out or executed.
+          git fetch origin "refs/pull/${{ github.event.pull_request.number }}/head"
+          # Bind the advertised ref to the event payload head (fails the step
+          # on mismatch - fail closed).
+          test "$(git rev-parse FETCH_HEAD)" = "${{ github.event.pull_request.head.sha }}"
+      - name: Verify introduced commit identity
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          AFTER: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.after }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: python3 .github/scripts/identity_check.py "$BEFORE" "$AFTER" "origin/$DEFAULT_BRANCH"
