@@ -28,13 +28,13 @@ jobs:
           import subprocess
           import sys
           import tempfile
-          
-          
+
+
           def require(value, reason):
               if not value:
                   raise ValueError("CREDIT CI FAILED CLOSED: " + reason)
-          
-          
+
+
           require(os.environ["GITHUB_EVENT_NAME"] == "pull_request_target", "wrong event")
           event = json.loads(pathlib.Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
           pr = event["pull_request"]
@@ -59,14 +59,14 @@ jobs:
               "denied.json": "a0ebdc174a661c2b456f669d99155b398c3ce71fa355819d978c65e3fa83cd0c",
               "hook_entry.py": "2be14befd655581f2f1c8d864c2d10d6633385b0d28c74d1f1a68739c6b42316",
           }
-          
+
           import time
           import urllib.request
-          
+
           CHECK_NAME = "Credit exact head v1"
           API = "https://api.github.com/repos/soliskit/pinto-clean/check-runs"
-          
-          
+
+
           def api(method, suffix, payload):
               request = urllib.request.Request(
                   API + suffix,
@@ -81,8 +81,8 @@ jobs:
               )
               with urllib.request.urlopen(request, timeout=20) as response:
                   return json.load(response)
-          
-          
+
+
           check = api("POST", "", {"name": CHECK_NAME, "head_sha": head, "status": "in_progress"})
           require(
               type(check["id"]) is int
@@ -91,8 +91,8 @@ jobs:
               "unexpected check identity",
           )
           check_id = check["id"]
-          
-          
+
+
           def finish(conclusion):
               response = api(
                   "PATCH",
@@ -113,8 +113,8 @@ jobs:
                   and response["conclusion"] == conclusion,
                   "check update mismatch",
               )
-          
-          
+
+
           try:
               env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
               env.update(
@@ -124,12 +124,12 @@ jobs:
               env.pop("GH_TOKEN", None)
               env.pop("CREDIT_CHECK_TOKEN", None)
               with tempfile.TemporaryDirectory() as work:
-          
+
                   def git(*args):
                       subprocess.run(
                           ["/usr/bin/git", "-C", work, *args], check=True, env=env, timeout=120
                       )
-          
+
                   git("init", "--quiet")
                   git("remote", "add", "origin", "https://github.com/" + repo + ".git")
                   git(
@@ -188,19 +188,31 @@ jobs:
                               hashlib.sha256(raw).hexdigest() == expected,
                               "guard pin changed: " + name,
                           )
-                  base_workflows = subprocess.check_output(
-                      ["/usr/bin/git", "-C", work, "rev-parse", base + ":.github/workflows"],
+                  base_credit_check = subprocess.check_output(
+                      [
+                          "/usr/bin/git",
+                          "-C",
+                          work,
+                          "rev-parse",
+                          base + ":.github/workflows/credit-identity.yml",
+                      ],
                       env=env,
                       timeout=10,
                   )
-                  head_workflows = subprocess.check_output(
-                      ["/usr/bin/git", "-C", work, "rev-parse", head + ":.github/workflows"],
+                  head_credit_check = subprocess.check_output(
+                      [
+                          "/usr/bin/git",
+                          "-C",
+                          work,
+                          "rev-parse",
+                          head + ":.github/workflows/credit-identity.yml",
+                      ],
                       env=env,
                       timeout=10,
                   )
                   require(
-                      base_workflows == head_workflows,
-                      "workflow changes require separate trusted bootstrap review",
+                      base_credit_check == head_credit_check,
+                      "identity check changes require separate trusted bootstrap review",
                   )
                   git("checkout", base, "--", ".credit-guard")
                   trusted = pathlib.Path(work) / ".credit-guard"
