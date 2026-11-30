@@ -7,7 +7,7 @@ export LC_ALL=C
 [ -n "$APPROVED_OLD" ] || exit 1
 [ -n "$APPROVED_NEW" ] || exit 1
 
-[ "$EXPECTED_REMOTE_URL" = "https://github.com/soliskit/pinto-clean.git" ] || exit 1
+[ "$EXPECTED_REMOTE_URL" = "https://github.com/soliskit/pinto.git" ] || exit 1
 
 remote_name="$1"
 remote_url="$2"

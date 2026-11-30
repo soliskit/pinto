@@ -13,15 +13,15 @@ if str(BASELINE) not in sys.path:
 
 TARGETS = frozenset(
     {
-        "soliskit/tetris-js-clean",
-        "soliskit/foundry-clean",
-        "soliskit/soliskit-site-clean",
-        "soliskit/profile-clean",
-        "soliskit/litmus-clean-v2",
-        "soliskit/Tetris-clean",
-        "soliskit/Arx-clean",
-        "soliskit/salutant-clean",
-        "soliskit/pinto-clean",
+        "soliskit/tetris-js",
+        "soliskit/foundry",
+        "soliskit/soliskit.github.io",
+        "soliskit/profile",
+        "soliskit/litmus",
+        "soliskit/Tetris",
+        "soliskit/Arx",
+        "soliskit/salutant",
+        "soliskit/pinto",
     }
 )
 

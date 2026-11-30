@@ -40,7 +40,7 @@ jobs:
           pr = event["pull_request"]
           repo = os.environ["GITHUB_REPOSITORY"]
           require(re.fullmatch(r"soliskit/[A-Za-z0-9_.-]+", repo), "unexpected repository")
-          require(repo == "soliskit/pinto-clean", "wrong repository")
+          require(repo == "soliskit/pinto", "wrong repository")
           require(
               pr["base"]["repo"]["full_name"] == repo and pr["base"]["ref"] == "main",
               "wrong base",
@@ -64,7 +64,7 @@ jobs:
           import urllib.request
 
           CHECK_NAME = "Credit exact head v1"
-          API = "https://api.github.com/repos/soliskit/pinto-clean/check-runs"
+          API = "https://api.github.com/repos/soliskit/pinto/check-runs"
 
 
           def api(method, suffix, payload):
