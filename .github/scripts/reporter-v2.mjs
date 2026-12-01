@@ -4,6 +4,7 @@
 // one empty chunk; silent when fd 3 is closed.
 import { writeSync } from 'node:fs'
 
+/** @param {string} line */
 const say = (line) => {
   try {
     writeSync(3, line)
@@ -13,13 +14,28 @@ const say = (line) => {
   }
 }
 
+/**
+ * @param {AsyncIterable<unknown>} source
+ * @returns {AsyncGenerator<string, void>}
+ */
 export default async function* firstFailReporter(source) {
   say('READY\n')
   for await (const event of source) {
-    if (event.type === 'test:fail' && event.data.todo === undefined && event.data.skip === undefined) {
-      say(`FIRST-FAIL ${JSON.stringify(event.data.name ?? null)}\n`)
-      yield ''
-      return
+    if (
+      typeof event === 'object' &&
+      event !== null &&
+      'type' in event &&
+      event.type === 'test:fail' &&
+      'data' in event &&
+      typeof event.data === 'object' &&
+      event.data !== null
+    ) {
+      const data = event.data
+      if (!('todo' in data && data.todo !== undefined) && !('skip' in data && data.skip !== undefined)) {
+        say(`FIRST-FAIL ${JSON.stringify('name' in data ? (data.name ?? null) : null)}\n`)
+        yield ''
+        return
+      }
     }
   }
 }

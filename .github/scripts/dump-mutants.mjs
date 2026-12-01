@@ -8,27 +8,12 @@
 // (+1) and the completeness check compares like with like.
 //
 // Usage: INSTRUMENTER_PREFIX=<path with node_modules> node .github/scripts/dump-mutants.mjs <file> <out.json>
-import { createRequire } from 'node:module'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { fail, loadEnumerator } from './mutation-shared.mjs'
 
 const [file, out] = process.argv.slice(2)
-const require = createRequire(`${process.env.INSTRUMENTER_PREFIX}/node_modules/x.js`)
-const { createInstrumenter } = require('@stryker-mutator/instrumenter')
-const { createInjector } = require('typed-inject')
-
-const logger = {
-  debug() {}, info() {}, warn() {}, error() {}, trace() {}, fatal() {},
-  isTraceEnabled: () => false, isDebugEnabled: () => false
-}
-const instrumenter = createInstrumenter(createInjector().provideValue('logger', logger))
-const content = readFileSync(file, 'utf8')
-const result = await instrumenter.instrument([{ name: file, mutate: true, content }], {
-  mutate: [file], reporters: [], testRunner: 'command', plugins: [], allowEmpty: true,
-  ignorers: [], excludedMutations: [], mutator: { name: 'DEFAULT', plugins: null, excludedMutations: [] }
-})
-const oneBased = (p) => ({ line: p.line + 1, column: p.column + 1 })
-writeFileSync(out, JSON.stringify(result.mutants.map((m) => ({
-  mutatorName: m.mutatorName, replacement: m.replacement,
-  start: oneBased(m.location.start), end: oneBased(m.location.end)
-}))))
-console.log(`${file}: ${result.mutants.length} mutants dumped`)
+if (!file || !out) fail('Usage: dump-mutants.mjs <file> <out.json>')
+const enumerate = loadEnumerator()
+const mutants = await enumerate(file, readFileSync(file, 'utf8'), [])
+writeFileSync(out, JSON.stringify(mutants))
+console.log(`${file}: ${mutants.length.toString()} mutants dumped`)

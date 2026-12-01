@@ -13,41 +13,28 @@
 // as INSTRUMENTER_PREFIX.
 //
 // Usage: INSTRUMENTER_PREFIX=<path with node_modules> node .github/scripts/write-shard-config.mjs <shard> <out.json>
-import { createRequire } from 'node:module'
 import { readFileSync, writeFileSync } from 'node:fs'
-
-const require = createRequire(`${process.env.INSTRUMENTER_PREFIX}/node_modules/x.js`)
-const { createInstrumenter } = require('@stryker-mutator/instrumenter')
-const { createInjector } = require('typed-inject')
+import { fail, loadEnumerator, readShards } from './mutation-shared.mjs'
 
 const [shardName, out] = process.argv.slice(2)
-const fail = (msg) => {
-  console.error(msg)
-  process.exit(1)
-}
+if (!shardName || !out) fail('Usage: write-shard-config.mjs <shard> <out.json>')
+const enumerate = loadEnumerator()
 
-const matrix = JSON.parse(readFileSync('.github/mutation-ranges.json', 'utf8'))
-const shard = matrix.include.find((s) => s.shard === shardName)
+const shard = readShards().find((s) => s.shard === shardName)
 if (!shard) fail(`Unknown shard "${shardName}"`)
 if (!shard.mutators) fail(`Shard ${shardName} has no mutators list; it needs no shard config`)
 const [file, range] = shard.mutate.split(':')
+if (!file) fail(`Shard ${shardName} has no file`)
 if (!range) fail(`Shard ${shardName} has no line range`)
 
-const logger = {
-  debug() {}, info() {}, warn() {}, error() {}, trace() {}, fatal() {},
-  isTraceEnabled: () => false, isDebugEnabled: () => false
-}
-const instrumenter = createInstrumenter(createInjector().provideValue('logger', logger))
-const content = readFileSync(file, 'utf8')
-const result = await instrumenter.instrument([{ name: file, mutate: true, content }], {
-  mutate: [file], reporters: [], testRunner: 'command', plugins: [], allowEmpty: true,
-  ignorers: [], excludedMutations: [], mutator: { name: 'DEFAULT', plugins: null, excludedMutations: [] }
-})
-const present = new Set(result.mutants.map((m) => m.mutatorName))
+const result = await enumerate(file, readFileSync(file, 'utf8'), [])
+const present = new Set(result.map((m) => m.mutatorName))
 const included = new Set(shard.mutators)
 for (const name of included) {
   if (!present.has(name)) fail(`Shard ${shardName} names mutator "${name}" with no mutants in ${file}`)
 }
 const excludedMutations = [...present].filter((name) => !included.has(name)).sort()
 writeFileSync(out, `${JSON.stringify({ mutator: { excludedMutations } }, null, 2)}\n`)
-console.log(`${shardName}: excluding ${excludedMutations.length} families (${excludedMutations.join(', ') || 'none'}); keeping ${[...included].join(', ')}`)
+console.log(
+  `${shardName}: excluding ${excludedMutations.length.toString()} families (${excludedMutations.join(', ') || 'none'}); keeping ${[...included].join(', ')}`
+)

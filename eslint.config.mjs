@@ -11,6 +11,7 @@ import prettierRecommended from 'eslint-plugin-prettier/recommended'
 const helperFiles = [
   'test/**/*.mjs',
   'test/measurement/fixtures/fixture-src.js',
+  '.github/scripts/*.mjs',
   'eslint.config.mjs'
 ]
 

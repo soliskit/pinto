@@ -15,54 +15,34 @@
 // prefix and passes that prefix as INSTRUMENTER_PREFIX.
 //
 // Usage: INSTRUMENTER_PREFIX=<path with node_modules> node .github/scripts/verify-mutation-report.mjs <shard>
-import { createRequire } from 'node:module'
 import { appendFileSync, existsSync, readFileSync } from 'node:fs'
+import { fail, isRecord, keyOf, loadEnumerator, readLocation, readShards } from './mutation-shared.mjs'
 
-const require = createRequire(`${process.env.INSTRUMENTER_PREFIX}/node_modules/x.js`)
-const { createInstrumenter } = require('@stryker-mutator/instrumenter')
-const { createInjector } = require('typed-inject')
+/**
+ * @typedef {{ mutatorName: string, replacement: string | undefined, status: string, location: import('./mutation-shared.mjs').Location }} ReportedMutant
+ */
 
 const [shardName] = process.argv.slice(2)
-const fail = (msg) => {
-  console.error(msg)
-  process.exit(1)
-}
+const enumerate = loadEnumerator()
 
-const matrix = JSON.parse(readFileSync('.github/mutation-ranges.json', 'utf8'))
-const shard = matrix.include.find((s) => s.shard === shardName)
+const shard = readShards().find((s) => s.shard === shardName)
 if (!shard) fail(`Unknown shard "${shardName}"`)
 const [file, range] = shard.mutate.split(':')
+if (!file) fail(`Shard ${shard.shard} has no file`)
 let rangeStart = 1
 let rangeEnd = Infinity
 if (range) {
   const m = /^(\d+)-(\d+)$/.exec(range)
-  if (!m) fail(`Bad range "${range}" in shard ${shardName}`)
+  if (!m) fail(`Bad range "${range}" in shard ${shard.shard}`)
   rangeStart = Number(m[1])
   rangeEnd = Number(m[2])
 }
+/** @param {import('./mutation-shared.mjs').Mutant} m */
 const inRange = (m) => m.start.line >= rangeStart && m.end.line <= rangeEnd
 
-const logger = {
-  debug() {}, info() {}, warn() {}, error() {}, trace() {}, fatal() {},
-  isTraceEnabled: () => false, isDebugEnabled: () => false
-}
-const instrumenter = createInstrumenter(createInjector().provideValue('logger', logger))
 const content = readFileSync(file, 'utf8')
-const enumerate = (excludedMutations) =>
-  instrumenter.instrument([{ name: file, mutate: true, content }], {
-    mutate: [file], reporters: [], testRunner: 'command', plugins: [], allowEmpty: true,
-    ignorers: [], excludedMutations, mutator: { name: 'DEFAULT', plugins: null, excludedMutations }
-  })
-// The instrumenter's raw locations are 0-based while the json report is
-// 1-based (lines and columns), so identities are normalized to the report
-// basis (+1), matching dump-mutants.mjs.
-const keyOf = (m) =>
-  `${m.mutatorName}|${m.start.line}:${m.start.column}-${m.end.line}:${m.end.column}|${m.replacement ?? ''}`
-const oneBased = (p) => ({ line: p.line + 1, column: p.column + 1 })
-const normalize = (result) =>
-  result.mutants
-    .map((m) => ({ mutatorName: m.mutatorName, replacement: m.replacement, start: oneBased(m.location.start), end: oneBased(m.location.end) }))
-    .filter(inRange)
+/** @param {string[]} excludedMutations */
+const enumerateInRange = async (excludedMutations) => (await enumerate(file, content, excludedMutations)).filter(inRange)
 
 // Expectations must match what the run instruments: when the shard carries a
 // mutator family, enumerate with the shard's own exclusions (every other
@@ -70,69 +50,108 @@ const normalize = (result) =>
 // generated config does. Range-contained families are not enough: a family
 // whose base mutants span the range edge stays unexcluded otherwise, and
 // exclusion changes generation, so its mutants would run inside the range.
-const baseResult = await enumerate([])
-const baseInRange = normalize(baseResult)
-const knownMutators = new Set(baseResult.mutants.map((m) => m.mutatorName))
-let expected = baseInRange
-if (shard.mutators) {
-  const excluded = [...knownMutators].filter((name) => !shard.mutators.includes(name)).sort()
-  expected = normalize(await enumerate(excluded))
+const baseResult = await enumerate(file, content, [])
+const knownMutators = new Set(baseResult.map((m) => m.mutatorName))
+const families = shard.mutators
+let expected = baseResult.filter(inRange)
+if (families) {
+  const excluded = [...knownMutators].filter((name) => !families.includes(name)).sort()
+  expected = await enumerateInRange(excluded)
 }
 
 const reportPath = 'reports/mutation/mutation.json'
 if (!existsSync(reportPath)) fail(`Missing report: ${reportPath} was not produced in this job`)
+/** @type {unknown} */
 const report = JSON.parse(readFileSync(reportPath, 'utf8'))
-const actual = report.files?.[file]?.mutants
-if (!actual) fail(`Report contains no entry for ${file}`)
+const reportEntry = isRecord(report) && isRecord(report.files) ? report.files[file] : undefined
+const reportedRaw = isRecord(reportEntry) ? reportEntry.mutants : undefined
+if (!Array.isArray(reportedRaw)) fail(`Report contains no entry for ${file}`)
+/** @type {unknown[]} */
+const reportedList = reportedRaw
+/** @type {ReportedMutant[]} */
+const actual = reportedList.map((m) => {
+  const location = isRecord(m) ? readLocation(m.location) : undefined
+  if (!isRecord(m) || typeof m.mutatorName !== 'string' || typeof m.status !== 'string' || !location) {
+    return fail(`Report for ${file} has a mutant without mutatorName, status and location`)
+  }
+  return {
+    mutatorName: m.mutatorName,
+    replacement: typeof m.replacement === 'string' ? m.replacement : undefined,
+    status: m.status,
+    location
+  }
+})
 
 const KNOWN_STATUSES = new Set(['Killed', 'Survived', 'Timeout', 'NoCoverage', 'CompileError', 'RuntimeError'])
+/**
+ * @param {ReportedMutant} m
+ * @returns {string | null}
+ */
 const statusProblem = (m) => {
-  const ignoredExpected = shard.mutators && !shard.mutators.includes(m.mutatorName)
-  if (ignoredExpected) return m.status === 'Ignored' ? null : `excluded mutator ${m.mutatorName} at ${m.location.start.line} ran with status "${m.status}"`
-  return KNOWN_STATUSES.has(m.status) ? null : `${m.mutatorName} at ${m.location.start.line}: status "${m.status}"`
+  const ignoredExpected = families && !families.includes(m.mutatorName)
+  if (ignoredExpected) {
+    return m.status === 'Ignored'
+      ? null
+      : `excluded mutator ${m.mutatorName} at ${m.location.start.line.toString()} ran with status "${m.status}"`
+  }
+  return KNOWN_STATUSES.has(m.status) ? null : `${m.mutatorName} at ${m.location.start.line.toString()}: status "${m.status}"`
 }
+/** @type {Map<string, number>} */
 const expectedCounts = new Map()
 for (const m of expected) expectedCounts.set(keyOf(m), (expectedCounts.get(keyOf(m)) ?? 0) + 1)
+/** @type {Map<string, number>} */
 const actualCounts = new Map()
+/** @type {string[]} */
 const statusProblems = []
 for (const m of actual) {
   const problem = statusProblem(m)
   if (problem) statusProblems.push(problem)
-  const key = keyOf({ mutatorName: m.mutatorName, replacement: m.replacement, start: m.location.start, end: m.location.end })
+  const key = keyOf({
+    mutatorName: m.mutatorName,
+    replacement: m.replacement,
+    start: m.location.start,
+    end: m.location.end
+  })
   actualCounts.set(key, (actualCounts.get(key) ?? 0) + 1)
 }
-if (statusProblems.length) fail(`Unrecognized mutant status in ${shardName}:\n${statusProblems.join('\n')}`)
+if (statusProblems.length) fail(`Unrecognized mutant status in ${shard.shard}:\n${statusProblems.join('\n')}`)
 
+/** @type {string[]} */
 const problems = []
 for (const [key, n] of expectedCounts) {
   const got = actualCounts.get(key) ?? 0
-  if (got < n) problems.push(`MISSING x${n - got}: ${key}`)
-  else if (got > n) problems.push(`DUPLICATE x${got - n}: ${key}`)
+  if (got < n) problems.push(`MISSING x${(n - got).toString()}: ${key}`)
+  else if (got > n) problems.push(`DUPLICATE x${(got - n).toString()}: ${key}`)
 }
 for (const [key, n] of actualCounts) {
-  if (!expectedCounts.has(key)) problems.push(`UNEXPECTED x${n}: ${key}`)
+  if (!expectedCounts.has(key)) problems.push(`UNEXPECTED x${n.toString()}: ${key}`)
 }
-if (actual.length === 0) fail(`Vacuous slice: ${shardName} report lists 0 mutants`)
+if (actual.length === 0) fail(`Vacuous slice: ${shard.shard} report lists 0 mutants`)
 if (problems.length) {
-  fail(`Report does not match expected mutants for ${shardName} (${expected.length} expected, ${actual.length} reported):\n${problems.slice(0, 50).join('\n')}${problems.length > 50 ? `\n...and ${problems.length - 50} more` : ''}`)
+  fail(
+    `Report does not match expected mutants for ${shard.shard} (${expected.length.toString()} expected, ${actual.length.toString()} reported):\n${problems.slice(0, 50).join('\n')}${problems.length > 50 ? `\n...and ${(problems.length - 50).toString()} more` : ''}`
+  )
 }
 const ran = actual.filter((m) => m.status !== 'Ignored')
-if (ran.length === 0) fail(`Vacuous slice: ${shardName} report lists ${actual.length} mutants, none run`)
+if (ran.length === 0) fail(`Vacuous slice: ${shard.shard} report lists ${actual.length.toString()} mutants, none run`)
 const killed = ran.filter((m) => m.status === 'Killed').length
-if (killed === 0) fail(`Zero-kill slice: ${ran.length} mutants run, none killed by a failing test - rollout stops`)
+if (killed === 0) {
+  fail(`Zero-kill slice: ${ran.length.toString()} mutants run, none killed by a failing test - rollout stops`)
+}
 
+/** @type {Record<string, number>} */
 const counts = {}
 for (const m of actual) counts[m.status] = (counts[m.status] ?? 0) + 1
 const survivors = ran.filter((m) => m.status === 'Survived' || m.status === 'NoCoverage')
 const lines = [
-  `### ${shardName}: ${ran.length} mutants run, ${killed} killed`,
+  `### ${shard.shard}: ${ran.length.toString()} mutants run, ${killed.toString()} killed`,
   '',
   '| Status | Count |',
   '| --- | ---: |',
-  ...Object.entries(counts).map(([s, n]) => `| ${s} | ${n} |`),
+  ...Object.entries(counts).map(([s, n]) => `| ${s} | ${n.toString()} |`),
   '',
   survivors.length
-    ? `Surviving mutants: ${survivors.map((m) => `${m.mutatorName} at ${m.location.start.line}:${m.location.start.column}`).join('; ')}`
+    ? `Surviving mutants: ${survivors.map((m) => `${m.mutatorName} at ${m.location.start.line.toString()}:${m.location.start.column.toString()}`).join('; ')}`
     : 'No surviving mutants.',
   ''
 ]

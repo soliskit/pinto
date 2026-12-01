@@ -19,5 +19,11 @@
     "test/measurement/runtime-coverage.mjs",
     "test/measurement/runtime-converter.mjs"
   ],
-  "include": ["src", "test", "types", "eslint.config.mjs"]
+  "include": [
+    "src",
+    "test",
+    "types",
+    "eslint.config.mjs",
+    ".github/scripts/*.mjs"
+  ]
 }
