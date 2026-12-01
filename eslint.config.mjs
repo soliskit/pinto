@@ -84,9 +84,14 @@ export default defineConfig(
     }
   },
   {
+    // Everything outside the browser code runs in Node. public/ and types/
+    // are browser-side and get only the browser globals below.
+    ignores: ['public/**', 'types/**'],
     languageOptions: {
       globals: { ...globals.node }
-    },
+    }
+  },
+  {
     linterOptions: {
       reportUnusedDisableDirectives: true
     }
