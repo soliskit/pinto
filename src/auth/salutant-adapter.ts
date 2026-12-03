@@ -141,9 +141,10 @@ function randomId(byteCount = 16): string {
 }
 
 // Fixed-iteration compare over equal-length byte strings. Callers reject
-// inputs that do not decode to the fixed digest length before comparing.
-// Fixed iteration only; no runtime timing guarantee is claimed.
-function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
+// inputs that do not decode to the fixed digest length before comparing;
+// the length guard stays as a fail-safe. Fixed iteration only; no runtime
+// timing guarantee is claimed. Exported for tests.
+export function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false
   let diff = 0
   for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i]
