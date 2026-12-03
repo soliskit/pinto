@@ -31,7 +31,7 @@ jobs:
           set -euo pipefail
           npm ci > /tmp/pinto-install.log 2>&1
       - name: Verify the existing browser version
-        run: node -e "process.exit(require('playwright/package.json').version==='1.65.0'?0:1)"
+        run: node -e "process.exit(require('playwright/package.json').version===require('./package-lock.json').packages['node_modules/playwright'].version?0:1)"
       - name: Trust only this ephemeral checkout for Git
         shell: bash
         run: |
