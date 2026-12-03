@@ -178,10 +178,22 @@ void test('an occupied port is refused with its own message', async () => {
 })
 
 void test('a port the server may not bind is refused with its own message', async () => {
-  if (!namespacesAvailable()) {
-    assert.fail('the EACCES probe needs user namespaces')
-  }
-  const probe = startProbe({ PORT: '443' }, [], 'user-net')
+  // Whether a low port really fails with EACCES depends on the runner
+  // (user namespaces or privileged binds are not available everywhere), so
+  // the hook raises the real errno-shaped error from listen itself. The
+  // error handler in src sees the same object either way.
+  const hook =
+    'data:text/javascript,' +
+    'import net from "node:net";' +
+    'const real = net.Server.prototype.listen;' +
+    'net.Server.prototype.listen = function (...args) {' +
+    ' if (args[0] === 443) {' +
+    '  const e = new Error("listen EACCES: permission denied 0.0.0.0:443");' +
+    '  e.code = "EACCES";' +
+    '  process.nextTick(() => this.emit("error", e));' +
+    '  return this };' +
+    ' return real.apply(this, args) };'
+  const probe = startProbe({ PORT: '443' }, [hook])
   assert.equal(await probe.exited, 1)
   assert.match(probe.output(), /port 443: permission denied/)
 })
