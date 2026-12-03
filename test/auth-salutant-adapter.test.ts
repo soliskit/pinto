@@ -224,7 +224,7 @@ async function makeAdapter(
     store,
     stateHmacKeyBytes: HMAC_KEY,
     clock: () => now.value,
-    config: options.config
+    ...(options.config === undefined ? {} : { config: options.config })
   })
   await adapter.ready()
   return { adapter, store, now, key, jwks }

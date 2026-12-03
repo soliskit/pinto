@@ -514,7 +514,7 @@ async function startHttpUpstream(t, { configResponder } = {}) {
       return res.end('World')
     }
     res.writeHead(404, { 'content-length': 0 })
-    res.end()
+    return res.end()
   })
   await new Promise((resolve) =>
     server.listen(0, '127.0.0.1', () => {
@@ -599,7 +599,7 @@ async function httpGet(port, path, { close = false } = {}) {
 
 void test('proxy: /config interception rewrites iceServers only', async (t) => {
   const upstream = await startHttpUpstream(t, {
-    configResponder: (req, res) => {
+    configResponder: (_req, res) => {
       const body = JSON.stringify({
         key: 'pinto',
         iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
@@ -650,7 +650,7 @@ void test('proxy: /config interception rewrites iceServers only', async (t) => {
 
 void test('proxy: /config interception fails closed on non-JSON', async (t) => {
   const upstream = await startHttpUpstream(t, {
-    configResponder: (req, res) => {
+    configResponder: (_req, res) => {
       const body = 'not json at all'
       res.writeHead(200, {
         'content-type': 'application/json',

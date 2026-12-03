@@ -53,6 +53,7 @@ function heldJoinAnswer() {
                 answer,
                 release: () => Reflect.apply(callback, io, answer)
               })
+              return undefined
             })
           }
           return realEmit(event, ...rest)
@@ -1187,6 +1188,7 @@ function spyJoin() {
               answer,
               release: () => Reflect.apply(callback, io, answer)
             })
+            return undefined
           })
         }
         return socket

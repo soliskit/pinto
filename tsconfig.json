@@ -13,7 +13,12 @@
     "forceConsistentCasingInFileNames": true,
     "allowImportingTsExtensions": true,
     "allowJs": true,
-    "checkJs": true
+    "checkJs": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": true
   },
   "files": [
     "test/measurement/runtime-coverage.mjs",

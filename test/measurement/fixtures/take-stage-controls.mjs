@@ -172,8 +172,8 @@ for (const change of [
     r[0].name = '42-3.json'
     i[0].name = '42-3.json'
   },
-  /** @param {ConstructedTake[]} r @param {{name: string, why: string}[]} i */
-  (r, i) => {
+  /** @param {ConstructedTake[]} _r @param {{name: string, why: string}[]} i */
+  (_r, i) => {
     i[0].why = 'poll'
   },
   /** @param {ConstructedTake[]} r @param {{name: string, why: string}[]} i */
@@ -203,12 +203,12 @@ for (const change of [
   (r) => {
     r[0].data.entries = [{ url: 'not a URL' }]
   },
-  /** @param {ConstructedTake[]} r @param {{name: string, why: string}[]} i */
-  (r, i) => {
+  /** @param {ConstructedTake[]} _r @param {{name: string, why: string}[]} i */
+  (_r, i) => {
     i[0].name = 'missing.json'
   },
-  /** @param {ConstructedTake[]} r @param {{name: string, why: string}[]} i */
-  (r, i) => {
+  /** @param {ConstructedTake[]} _r @param {{name: string, why: string}[]} i */
+  (_r, i) => {
     i.pop()
   }
 ]) {

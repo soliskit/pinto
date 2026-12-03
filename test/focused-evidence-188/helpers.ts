@@ -154,7 +154,9 @@ export function freePort(): Promise<number> {
 export function launchBrowser(): Promise<Browser> {
   if (process.env.PINTO_BROWSER === 'webkit') return webkit.launch()
   return chromium.launch({
-    executablePath: process.env.CHROMIUM_PATH || undefined,
+    ...(process.env.CHROMIUM_PATH === undefined
+      ? {}
+      : { executablePath: process.env.CHROMIUM_PATH }),
     args: [
       '--use-fake-ui-for-media-stream',
       '--use-fake-device-for-media-stream'

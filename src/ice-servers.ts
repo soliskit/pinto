@@ -47,11 +47,13 @@ async function fetchIceServers(): Promise<IceServer[]> {
       ice_servers: IceServer[]
       ttl: string
     }
-    const servers = token.ice_servers.map(({ urls, username, credential }) => ({
-      urls,
-      username,
-      credential
-    }))
+    const servers: IceServer[] = token.ice_servers.map(
+      ({ urls, username, credential }) => ({
+        urls,
+        ...(username === undefined ? {} : { username }),
+        ...(credential === undefined ? {} : { credential })
+      })
+    )
     // An empty answer gives calls no relay candidates, so treat it as a
     // failure and fall back instead of caching it as a good answer
     if (servers.length === 0) {

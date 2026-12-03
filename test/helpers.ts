@@ -125,7 +125,9 @@ export async function launchBrowser(): Promise<Browser> {
   const browser = await (process.env.PINTO_BROWSER === 'webkit'
     ? webkit.launch()
     : chromium.launch({
-        executablePath: process.env.CHROMIUM_PATH || undefined,
+        ...(process.env.CHROMIUM_PATH === undefined
+          ? {}
+          : { executablePath: process.env.CHROMIUM_PATH }),
         args: [
           '--use-fake-ui-for-media-stream',
           '--use-fake-device-for-media-stream'

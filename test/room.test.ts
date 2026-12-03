@@ -69,6 +69,7 @@ function heldJoinAnswer() {
                 answer,
                 release: () => ack(...answer)
               })
+              return undefined
             })
           }
           return realEmit(event, ...rest)
@@ -288,8 +289,10 @@ function recordCallTimeline() {
             conn: conn.connectionId
           }
           if (event === 'iceStateChanged') entry.state = eventArgs[0] as string
-          if (event === 'error')
-            entry.type = (eventArgs[0] as { type?: string } | undefined)?.type
+          if (event === 'error') {
+            const type = (eventArgs[0] as { type?: string } | undefined)?.type
+            if (type !== undefined) entry.type = type
+          }
           w.callTimeline.push(entry)
           console.log(`Call-timeline-event ${JSON.stringify(entry)}`)
           try {
@@ -1041,7 +1044,10 @@ void describe('in a call', () => {
     await eventually(attendees(b.page), ['audio+video playing'])
 
     // Watch for the error room.js logs from its call error handler
-    const consoleErrors: { type?: string; message?: string }[] = []
+    const consoleErrors: {
+      type?: string | undefined
+      message?: string | undefined
+    }[] = []
     a.page.on('console', (message) => {
       if (message.type() !== 'error') return
       const first = message.args()[0] as JSHandle | undefined
