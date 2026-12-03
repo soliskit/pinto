@@ -227,3 +227,19 @@ void test(
     assert.ok(performance.now() - started >= 4_000)
   }
 )
+
+void test('an empty token answer falls back to the public STUN server', async () => {
+  mock.method(
+    globalThis,
+    'fetch',
+    () =>
+      new Promise<Response>((resolve) => {
+        resolve(Response.json({ ttl: '86400', ice_servers: [] }))
+      })
+  )
+  const getIceServers = await load('AC123', 'token')
+
+  assert.deepEqual(asJson(await getIceServers()), PUBLIC_STUN)
+  // The empty answer is not cached: the next call asks Twilio again.
+  assert.deepEqual(asJson(await getIceServers()), PUBLIC_STUN)
+})

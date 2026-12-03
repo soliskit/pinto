@@ -71,8 +71,18 @@ export async function startServer(
       }
     },
     async stop() {
-      child.kill()
-      await exited
+      // Closing stdin asks the child to exit itself (the --import hook
+      // answers with process.exit), a clean exit that flushes its V8
+      // coverage; the kill stays as the fallback for a wedged child.
+      child.stdin.end()
+      const wedged = await Promise.race([
+        exited.then(() => false),
+        sleep(5_000).then(() => true)
+      ])
+      if (wedged) {
+        child.kill()
+        await exited
+      }
     }
   }
   await server.waitForOutput(

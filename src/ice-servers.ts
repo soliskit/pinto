@@ -21,19 +21,21 @@ let inFlight: Promise<IceServer[]> | undefined
 export async function getIceServers(): Promise<IceServer[]> {
   if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN) return PUBLIC_STUN
   if (cache && cache.expiresAt > performance.now()) return cache.servers
-  inFlight ??= fetchIceServers().finally(() => (inFlight = undefined))
+  inFlight ??= fetchIceServers(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN).finally(
+    () => (inFlight = undefined)
+  )
   return inFlight
 }
 
-async function fetchIceServers(): Promise<IceServer[]> {
-  // Called only with both credentials set; guard again so the types agree.
-  if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN) return PUBLIC_STUN
+// Called only from getIceServers once both credentials are known set.
+async function fetchIceServers(
+  sid: string,
+  authToken: string
+): Promise<IceServer[]> {
   try {
-    const credentials = Buffer.from(
-      `${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`
-    ).toString('base64')
+    const credentials = Buffer.from(`${sid}:${authToken}`).toString('base64')
     const response = await fetch(
-      `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Tokens.json`,
+      `https://api.twilio.com/2010-04-01/Accounts/${sid}/Tokens.json`,
       {
         method: 'POST',
         headers: { Authorization: `Basic ${credentials}` },

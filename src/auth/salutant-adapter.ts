@@ -333,12 +333,11 @@ export class SalutantSignInAdapter {
     return cache
   }
 
+  // The caller has already split the proof and checked its three parts.
   private async verifyProofSignature(
-    proof: string,
+    parts: string[],
     publicKey: CryptoKey
   ): Promise<ProofClaims> {
-    const parts = proof.split('.')
-    if (parts.length !== 3) throw new Error('bad proof shape')
     const signed = textEncoder.encode(`${parts[0]}.${parts[1]}`)
     const signature = fromBase64Url(parts[2])
     const ok = await globalThis.crypto.subtle.verify(
@@ -386,7 +385,7 @@ export class SalutantSignInAdapter {
       const cache = await this.jwksWithOneRetry(header.kid)
       const publicKey = cache.keys.get(header.kid)
       if (!publicKey) throw new Error('unknown key')
-      const raw = await this.verifyProofSignature(input.proof, publicKey)
+      const raw = await this.verifyProofSignature(parts, publicKey)
       // Required claims must be present and typed; a signed proof that
       // omits or mistypes one is rejected, not waved through by
       // comparisons against undefined (R4).
@@ -508,9 +507,11 @@ export class SalutantSignInAdapter {
       // Check-to-commit: the latest observed epoch wins over the snapshot
       // captured before the cookie hash, so a raise observed in between
       // ends this sign-in instead of minting a stale session.
+      // The key read above either refreshed the epoch (setting
+      // lastObservedEpoch) or failed closed before this point.
       const effectiveEpoch = Math.max(
         currentEpoch,
-        this.lastObservedEpoch ?? currentEpoch
+        this.lastObservedEpoch as number
       )
       const pending = txn
         .keysWithPrefix('state:')
@@ -538,7 +539,7 @@ export class SalutantSignInAdapter {
       txn.set(`session:${sessionId}`, {
         sessionId,
         sub: verifiedSub,
-        epoch: pending.verifiedEpoch ?? effectiveEpoch,
+        epoch: pending.verifiedEpoch,
         createdAtMs: now
       } satisfies Session)
       // Link the redemption record to the session it produced (R4).
@@ -572,9 +573,11 @@ export class SalutantSignInAdapter {
     return this.store.transact((txn) => {
       // Check-to-commit: compare against the latest observed epoch, not
       // only the snapshot captured before the store read.
+      // The key read above either refreshed the epoch (setting
+      // lastObservedEpoch) or failed closed before this point.
       const effectiveEpoch = Math.max(
         currentEpoch,
-        this.lastObservedEpoch ?? currentEpoch
+        this.lastObservedEpoch as number
       )
       const key = `session:${sessionId}` as const
       const session = txn.get(key)
