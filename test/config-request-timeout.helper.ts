@@ -1,15 +1,14 @@
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import net from 'node:net'
-import { after, afterEach, before, test } from 'node:test'
+import { after, afterEach, before } from 'node:test'
 import type { Browser, BrowserContext, Page } from 'playwright'
-import {
-  eventually,
-  launchBrowser,
-  startServer,
-  type Server
-} from './helpers.ts'
+import { launchBrowser, startServer, type Server } from './helpers.ts'
 
+// Shared setup for the /config budget regression tests, which are split across
+// three files so their long waits run in parallel processes. Importing this
+// module registers the server, browser and cleanup hooks for the importing file.
+//
 // Regression tests for the 10-second /config budget (the r2 held-config
 // facet). A per-test stall proxy sits between the page and the
 // real server and shapes only the /config response; every other route and
@@ -24,13 +23,14 @@ type Stall =
   | { kind: 'status'; code: number; body: string } // fixed HTTP error
   | { kind: 'body'; body: string } // immediate fixed 200 body
 
-const TIMEOUT_TEXT =
+export const TIMEOUT_TEXT =
   'Pinto hit an error: Uncaught Error: Connection settings could not be loaded (no answer within 10 seconds).'
-const ERROR_PREFIX = 'Pinto hit an error:'
+export const ERROR_PREFIX = 'Pinto hit an error:'
 // Exact pre-change visible output for the pass-through cases; asserting
 // byte equality proves the fix does not change that output.
-const REFUSED_TEXT = 'Pinto hit an error: Uncaught TypeError: Failed to fetch'
-const BAD_JSON_TEXT = 'Pinto hit an error: Script error.' // exact pre-change visible output
+export const REFUSED_TEXT =
+  'Pinto hit an error: Uncaught TypeError: Failed to fetch'
+export const BAD_JSON_TEXT = 'Pinto hit an error: Script error.' // exact pre-change visible output
 
 let server: Server | undefined
 let browser: Browser | undefined
@@ -148,7 +148,7 @@ function handleConfig(
 }
 
 /** A proxy that shapes only /config; everything else tunnels to the server */
-async function startStallProxy(stall: Stall): Promise<number> {
+export async function startStallProxy(stall: Stall): Promise<number> {
   const target = Number(new URL(ready(server, 'server').url).port)
   const proxy = http.createServer((req, res) => {
     if (req.url?.startsWith('/config') === true) {
@@ -199,7 +199,10 @@ async function startStallProxy(stall: Stall): Promise<number> {
   })
 }
 
-async function openRoomViaProxy(port: number, name: string): Promise<Page> {
+export async function openRoomViaProxy(
+  port: number,
+  name: string
+): Promise<Page> {
   const context = await ready(browser, 'browser').newContext({
     baseURL: `http://127.0.0.1:${String(port)}`
   })
@@ -211,7 +214,7 @@ async function openRoomViaProxy(port: number, name: string): Promise<Page> {
 }
 
 /** The page-error detail line, or null while no page error is shown */
-const errorDetail = (page: Page): Promise<string | null> =>
+export const errorDetail = (page: Page): Promise<string | null> =>
   page.evaluate(() => {
     const box = document.getElementById('error') as HTMLElement
     if (box.hidden) return null
@@ -219,114 +222,12 @@ const errorDetail = (page: Page): Promise<string | null> =>
     return detail === null ? null : detail.textContent
   })
 
-const joinEnabled = (page: Page): Promise<boolean> =>
+export const joinEnabled = (page: Page): Promise<boolean> =>
   page.evaluate(
     () => !(document.getElementById('call') as HTMLButtonElement).disabled
   )
 
-const statusText = (page: Page): Promise<string> =>
+export const statusText = (page: Page): Promise<string> =>
   page.evaluate(
     () => (document.getElementById('status') as HTMLElement).textContent
   )
-
-void test('a /config that never answers times out with a named error and Join stays disabled', async () => {
-  const port = await startStallProxy({ kind: 'hold-headers' })
-  const page = await openRoomViaProxy(port, 'held-headers')
-  await eventually(() => errorDetail(page), TIMEOUT_TEXT, 20_000)
-  assert.equal(await joinEnabled(page), false)
-  assert.equal(await statusText(page), '')
-})
-
-void test('a /config whose body stalls mid-response times out the same way', async () => {
-  const port = await startStallProxy({ kind: 'stall-body' })
-  const page = await openRoomViaProxy(port, 'stalled-body')
-  await eventually(() => errorDetail(page), TIMEOUT_TEXT, 20_000)
-  assert.equal(await joinEnabled(page), false)
-  assert.equal(await statusText(page), '')
-})
-
-void test('a refused /config keeps its original failure, not the timeout wording', async () => {
-  const port = await startStallProxy({ kind: 'refuse' })
-  const page = await openRoomViaProxy(port, 'refused-config')
-  await eventually(
-    async () => (await errorDetail(page))?.startsWith(ERROR_PREFIX) ?? false,
-    true,
-    20_000
-  )
-  const detail = await errorDetail(page)
-  assert.equal(detail, REFUSED_TEXT) // original TypeError, unchanged
-  assert.equal(await joinEnabled(page), false)
-})
-
-void test('a /config answered after the budget never initializes the page', async () => {
-  const port = await startStallProxy({ kind: 'delay', ms: 12_000 })
-  const page = await openRoomViaProxy(port, 'late-answer')
-  await eventually(() => errorDetail(page), TIMEOUT_TEXT, 20_000)
-  // The delayed valid answer arrives at ~12 s; give it room to (wrongly) act
-  await page.waitForTimeout(3_000)
-  assert.equal(await statusText(page), '')
-  assert.equal(await joinEnabled(page), false)
-  assert.equal(await errorDetail(page), TIMEOUT_TEXT)
-})
-
-void test('a /config whose body completes after the budget never initializes the page', async () => {
-  // Headers arrive in budget; the body finishes at ~12 s, after the budget.
-  const port = await startStallProxy({ kind: 'slow-body', ms: 12_000 })
-  const page = await openRoomViaProxy(port, 'late-body')
-  await eventually(() => errorDetail(page), TIMEOUT_TEXT, 20_000)
-  await page.waitForTimeout(3_000)
-  assert.equal(await statusText(page), '')
-  assert.equal(await joinEnabled(page), false)
-  assert.equal(await errorDetail(page), TIMEOUT_TEXT)
-})
-
-void test('a slow in-budget /config (simulated cold relay fallback) still initializes the page', async () => {
-  // Simulated: the proxy holds a valid answer for 5.5 s, the shape of a cold
-  // config that waited out the server's own 5 s relay-fetch timeout. This is
-  // not a real upstream fallback run.
-  const port = await startStallProxy({ kind: 'delay', ms: 5_500 })
-  const page = await openRoomViaProxy(port, 'slow-fallback')
-  await eventually(
-    () => statusText(page),
-    'Press Join to start the call',
-    20_000
-  )
-  await eventually(() => joinEnabled(page), true, 20_000)
-  assert.equal(await errorDetail(page), null)
-})
-
-void test('a normal /config initializes the page (control)', async () => {
-  const port = await startStallProxy({ kind: 'delay', ms: 0 })
-  const page = await openRoomViaProxy(port, 'normal-config')
-  await eventually(
-    () => statusText(page),
-    'Press Join to start the call',
-    20_000
-  )
-  await eventually(() => joinEnabled(page), true, 20_000)
-  assert.equal(await errorDetail(page), null)
-})
-
-void test('a /config HTTP error keeps its existing message', async () => {
-  const port = await startStallProxy({ kind: 'status', code: 500, body: 'x' })
-  const page = await openRoomViaProxy(port, 'error-config')
-  await eventually(
-    () => errorDetail(page),
-    'Pinto hit an error: Uncaught Error: Connection settings could not be loaded (500).',
-    20_000
-  )
-  assert.equal(await joinEnabled(page), false)
-})
-
-void test('a malformed /config body keeps its original error, not the timeout wording', async () => {
-  const port = await startStallProxy({ kind: 'body', body: 'this is not json' })
-  const page = await openRoomViaProxy(port, 'bad-json-config')
-  await eventually(
-    async () => (await errorDetail(page))?.startsWith(ERROR_PREFIX) ?? false,
-    true,
-    20_000
-  )
-  const detail = await errorDetail(page)
-  assert.equal(detail, BAD_JSON_TEXT) // pre-change visible output, unchanged
-  assert.equal(await joinEnabled(page), false)
-})
