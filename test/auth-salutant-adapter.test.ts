@@ -9,6 +9,7 @@ import { test } from 'node:test'
 import {
   fixedDigestEqual,
   SalutantSignInAdapter,
+  timingSafeEqual,
   type AdapterConfig,
   type AdapterStore,
   type JwksResponse,
@@ -1207,3 +1208,200 @@ for (const [path, run] of epochRaceVariants) {
     run
   )
 }
+
+// Edge coverage: digest compare, optional clock, readiness, JWKS hygiene,
+// proof shape, session expiry and epoch mismatch
+
+void test('fixedDigestEqual rejects inputs of different lengths', () => {
+  assert.equal(fixedDigestEqual('AAAA', 'AAAAAA'), false)
+})
+
+void test('an adapter without a clock option uses the system clock', async () => {
+  const key = await mintServiceKey()
+  const jwks = makeJwks(key.publicJwk)
+  const adapter = new SalutantSignInAdapter({
+    origin: APP_ORIGIN,
+    serviceOrigin: SERVICE_ORIGIN,
+    fetchJwks: jwks.fetchJwks,
+    store: new FakeStore(),
+    stateHmacKeyBytes: HMAC_KEY
+  })
+  await adapter.ready()
+  const start = await adapter.startSignIn()
+  assert.ok(start.stateId)
+})
+
+void test('a completion attempted before the adapter is ready fails closed', async () => {
+  const key = await mintServiceKey()
+  const jwks = makeJwks(key.publicJwk)
+  // Hold the state-key import so the completion reaches hmac first.
+  const subtle = globalThis.crypto.subtle
+  const originalImport = subtle.importKey.bind(subtle)
+  let release: () => void = () => {}
+  Object.defineProperty(subtle, 'importKey', {
+    configurable: true,
+    writable: true,
+    value: (...args: Parameters<typeof subtle.importKey>) => {
+      // Hold only the raw HMAC state-key import; JWKS keys pass through.
+      const [format, , algorithm] = args
+      const isStateKey =
+        format === 'raw' &&
+        typeof algorithm === 'object' &&
+        (algorithm as { name?: string }).name === 'HMAC'
+      if (!isStateKey) return originalImport(...args)
+      return new Promise<CryptoKey>((resolve) => {
+        release = () => {
+          resolve(originalImport(...args))
+        }
+      })
+    }
+  })
+  try {
+    const adapter = new SalutantSignInAdapter({
+      origin: APP_ORIGIN,
+      serviceOrigin: SERVICE_ORIGIN,
+      fetchJwks: jwks.fetchJwks,
+      store: new FakeStore(),
+      stateHmacKeyBytes: HMAC_KEY,
+      clock: () => 1_700_000_000_000
+    })
+    await assert.rejects(adapter.handleComplete('pre=abc'), /adapter not ready/)
+    release()
+    await adapter.ready()
+  } finally {
+    Object.defineProperty(subtle, 'importKey', {
+      configurable: true,
+      writable: true,
+      value: originalImport
+    })
+  }
+})
+
+void test('unusable JWKS entries are skipped, the good key still serves', async () => {
+  const key = await mintServiceKey()
+  const good = structuredClone(key.publicJwk)
+  const noKid = structuredClone(key.publicJwk)
+  delete noKid.kid
+  const wrongType = {
+    ...structuredClone(key.publicJwk),
+    kid: 'rsa-1',
+    kty: 'RSA'
+  }
+  const malformed = { ...structuredClone(key.publicJwk), kid: 'bad', x: '!!!' }
+  const fetchJwks = (): Promise<JwksResponse> =>
+    Promise.resolve({
+      keys: [noKid, wrongType, malformed, structuredClone(good)],
+      epoch: 1
+    })
+  const store = new FakeStore()
+  const now = { value: 1_700_000_000_000 }
+  const adapter = new SalutantSignInAdapter({
+    origin: APP_ORIGIN,
+    serviceOrigin: SERVICE_ORIGIN,
+    fetchJwks,
+    store,
+    stateHmacKeyBytes: HMAC_KEY,
+    clock: () => now.value
+  })
+  await adapter.ready()
+  const start = await adapter.startSignIn()
+  const proof = await signProof(key.pair, validClaims(start.stateId, now.value))
+  const exchange = await adapter.handleExchange(
+    { proof, state: start.stateId },
+    SERVICE_ORIGIN
+  )
+  assert.equal(exchange.status, 200)
+})
+
+void test('a proof without three parts is rejected as bad_proof', async () => {
+  const ctx = await makeAdapter()
+  const start = await ctx.adapter.startSignIn()
+  const exchange = await ctx.adapter.handleExchange(
+    { proof: 'a.b', state: start.stateId },
+    SERVICE_ORIGIN
+  )
+  assert.deepEqual(exchange, {
+    status: 400,
+    acao: SERVICE_ORIGIN,
+    body: { error: 'bad_proof' }
+  })
+})
+
+void test('an expired session is no session', async () => {
+  const ctx = await makeAdapter()
+  const { complete } = await driveValidSignIn(ctx)
+  const sessionId = required(complete.body.sessionId, 'sessionId')
+  ctx.now.value += 31 * DAY_MS
+  assert.equal(await ctx.adapter.getSession(sessionId), undefined)
+})
+
+void test('a session from an earlier epoch is deleted at check time', async () => {
+  const ctx = await makeAdapter()
+  // The first observed epoch lands on a fresh adapter (null branch), then a
+  // directly seeded earlier-epoch session meets the raised epoch at check.
+  ctx.adapter.dropSessionsBefore(2)
+  ctx.store.transact((txn) => {
+    txn.set('session:seeded', {
+      sessionId: 'seeded',
+      sub: 'subject-1',
+      epoch: 1,
+      createdAtMs: ctx.now.value
+    })
+  })
+  assert.equal(await ctx.adapter.getSession('seeded'), undefined)
+  assert.equal(ctx.store.keysWithPrefix('session:').length, 0)
+})
+
+void test('an epoch raise during proof verification ends the exchange', async () => {
+  const ctx = await makeAdapter()
+  ctx.adapter.dropSessionsBefore(1)
+  const start = await ctx.adapter.startSignIn()
+  const proof = await signProof(
+    ctx.key.pair,
+    validClaims(start.stateId, ctx.now.value)
+  )
+  const subtle = globalThis.crypto.subtle
+  const originalVerify = subtle.verify.bind(subtle)
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  Object.defineProperty(subtle, 'verify', {
+    configurable: true,
+    writable: true,
+    value: async (...args: Parameters<typeof subtle.verify>) => {
+      await gate
+      return originalVerify(...args)
+    }
+  })
+  try {
+    const pending = ctx.adapter.handleExchange(
+      { proof, state: start.stateId },
+      SERVICE_ORIGIN
+    )
+    await new Promise((resolve) => setImmediate(resolve))
+    ctx.adapter.dropSessionsBefore(2)
+    release()
+    const exchange = await pending
+    assert.equal(exchange.status, 400)
+    assert.equal(exchange.body.error, 'stale_epoch')
+  } finally {
+    Object.defineProperty(subtle, 'verify', {
+      configurable: true,
+      writable: true,
+      value: originalVerify
+    })
+  }
+})
+
+void test('timingSafeEqual compares only equal-length inputs', () => {
+  assert.equal(timingSafeEqual(new Uint8Array(32), new Uint8Array(31)), false)
+  assert.equal(
+    timingSafeEqual(new Uint8Array([1, 2]), new Uint8Array([1, 2])),
+    true
+  )
+  assert.equal(
+    timingSafeEqual(new Uint8Array([1, 2]), new Uint8Array([1, 3])),
+    false
+  )
+})

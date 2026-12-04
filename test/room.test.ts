@@ -2843,14 +2843,21 @@ void test('a late failed media update cannot end a replacement call', async () =
         .getSenders()
         .find((each) => each.track?.kind === 'video')
       if (!sender) throw Error('missing video sender')
-      let rejectUpdate: (error: Error) => void = () => {
-        throw Error('replacement was not requested')
-      }
+      let rejectUpdate: ((error: Error) => void) | null = null
       sender.replaceTrack = () =>
         new Promise((_resolve, reject) => {
           rejectUpdate = reject
         })
-      return () => {
+      return async () => {
+        // The camera-off replacement is requested asynchronously, and
+        // coverage instrumentation slows the server side of that path
+        const deadline = Date.now() + 10_000
+        while (rejectUpdate === null) {
+          if (Date.now() > deadline) {
+            throw Error('replacement was never requested')
+          }
+          await new Promise((resolve) => setTimeout(resolve, 20))
+        }
         rejectUpdate(Error('late old failure'))
       }
     })
@@ -2860,9 +2867,7 @@ void test('a late failed media update cannot end a replacement call', async () =
     // B initiates the replacement call after A rejoins.
     await join(a)
     await eventually(status(a.page), '2nd in the room')
-    await rejectUpdate.evaluate((reject) => {
-      reject()
-    })
+    await rejectUpdate.evaluate((reject) => reject())
     assert.equal((await controls(a.page)).error, null)
     assert.equal(await status(a.page)(), '2nd in the room')
     await rejectUpdate.dispose()

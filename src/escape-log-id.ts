@@ -7,7 +7,7 @@
 export function escapeLogId(id: string): string {
   let out = ''
   for (const ch of id) {
-    const cp = ch.codePointAt(0) ?? 0
+    const cp = ch.codePointAt(0) as number
     if (cp === 0x5c) {
       out += '\\\\'
     } else if (cp === 0x0a) {

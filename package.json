@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node src/index.ts",
     "dev": "node --watch src/index.ts",
-    "test": "node --test --test-timeout=120000 test/*.test.ts",
+    "test": "node --test --test-timeout=120000 --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-include-all --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 test/*.test.ts",
     "typecheck": "tsc && tsc -p tsconfig.client.json",
     "lint": "eslint .",
     "format": "prettier --write .",
