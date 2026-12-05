@@ -1,0 +1,141 @@
+name: Compare shard tests
+
+on:
+  push:
+    branches: [shard-compare]
+
+permissions:
+  contents: read
+
+# One-off validation for the shard test selection change: every shard whose
+# test list changes runs Stryker twice on this head, once with the old list
+# and once with the new, and the per-mutant verdicts are compared. killed
+# to survived blocks; killed/timeout label changes are listed for David.
+jobs:
+  plan-compare:
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.diff.outputs.include }}
+      count: ${{ steps.diff.outputs.count }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: diff
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          git show origin/main:.github/mutation-ranges.json > "$RUNNER_TEMP/old-ranges.json"
+          node - "$RUNNER_TEMP/old-ranges.json" .github/mutation-ranges.json <<'NODE'
+          const { readFileSync, appendFileSync } = require('node:fs')
+          const [oldP, newP] = process.argv.slice(2)
+          const oldM = JSON.parse(readFileSync(oldP, 'utf8'))
+          const newM = JSON.parse(readFileSync(newP, 'utf8'))
+          const out = []
+          for (const s of newM.include) {
+            const o = oldM.include.find((x) => x.shard === s.shard)
+            if (!o || o.tests === s.tests) continue
+            out.push({
+              shard: s.shard,
+              mutate: s.mutate,
+              mutators: s.mutators ?? null,
+              browser: s.browser,
+              timeout: s.timeout,
+              tests_old: o.tests,
+              tests_new: s.tests
+            })
+          }
+          appendFileSync(process.env.GITHUB_OUTPUT, `include=${JSON.stringify(out)}\ncount=${out.length}\n`)
+          console.log(`${out.length} shards with changed test lists`)
+          NODE
+
+  compare:
+    name: compare (${{ matrix.shard }})
+    needs: plan-compare
+    if: needs.plan-compare.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      STRYKER_VERSION: '10.1.1'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan-compare.outputs.include) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - run: sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
+        if: matrix.browser == 'chromium'
+      - name: Allow unprivileged low-port binds for the default-port probe
+        if: contains(matrix.tests_old, 'default-ports') || contains(matrix.tests_new, 'default-ports')
+        run: sudo sysctl -w net.ipv4.ip_unprivileged_port_start=0
+      - run: npx playwright install --with-deps chromium
+        if: matrix.browser == 'chromium'
+      - name: Check Playwright package version
+        if: matrix.browser == 'chromium'
+        run: node -e "process.exit(require('playwright/package.json').version===require('./package-lock.json').packages['node_modules/playwright'].version?0:1)"
+      - name: Install the pinned instrumenter (scratch prefix, not a dependency)
+        run: npm install --prefix "$RUNNER_TEMP/mutation-tools" --no-save --no-audit --no-fund "@stryker-mutator/instrumenter@${STRYKER_VERSION}"
+      - name: Write mutator-family shard config
+        if: matrix.mutators != null
+        run: INSTRUMENTER_PREFIX="$RUNNER_TEMP/mutation-tools" node .github/scripts/write-shard-config.mjs "${{ matrix.shard }}" "$RUNNER_TEMP/stryker.shard.json"
+      - name: Run Stryker with the old test list
+        shell: bash
+        env:
+          TESTS: ${{ matrix.tests_old }}
+        run: |
+          set -euo pipefail
+          config=()
+          if [ -f "$RUNNER_TEMP/stryker.shard.json" ]; then config=("$RUNNER_TEMP/stryker.shard.json"); fi
+          RUN_ID="$(node -e 'console.log(crypto.randomUUID())')"
+          echo "OLD_RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
+          start=$(date +%s)
+          npx --yes "@stryker-mutator/core@${STRYKER_VERSION}" run "${config[@]}" \
+            --ignorePatterns tsconfig.json,tsconfig.client.json \
+            --testRunner command \
+            --commandRunner.command "exec env FIRST_FAIL_RUN_ID=$RUN_ID FIRST_FAIL_LEDGER_DIR=$GITHUB_WORKSPACE/ledger-old FIRST_FAIL_SHARD=${{ matrix.shard }} GITHUB_SHA=$GITHUB_SHA node .github/scripts/run-tests-first-fail.mjs -- --test-timeout=120000 $TESTS" \
+            --mutate "${{ matrix.mutate }}" \
+            --reporters clear-text,json --coverageAnalysis off \
+            --concurrency 1 --timeoutMS ${{ matrix.browser == 'chromium' && 120000 || 20000 }}
+          echo "OLD_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+          mv reports/mutation/mutation.json "$RUNNER_TEMP/report-old.json"
+      - name: Gate the old leg on the wrapper ledger
+        run: node .github/scripts/check-ledger-v2.mjs --ledger "$GITHUB_WORKSPACE/ledger-old" --report "$RUNNER_TEMP/report-old.json" --shard "${{ matrix.shard }}" --head "$GITHUB_SHA" --run-id "$OLD_RUN_ID"
+      - name: Run Stryker with the new test list
+        shell: bash
+        env:
+          TESTS: ${{ matrix.tests_new }}
+        run: |
+          set -euo pipefail
+          config=()
+          if [ -f "$RUNNER_TEMP/stryker.shard.json" ]; then config=("$RUNNER_TEMP/stryker.shard.json"); fi
+          RUN_ID="$(node -e 'console.log(crypto.randomUUID())')"
+          echo "NEW_RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
+          start=$(date +%s)
+          npx --yes "@stryker-mutator/core@${STRYKER_VERSION}" run "${config[@]}" \
+            --ignorePatterns tsconfig.json,tsconfig.client.json \
+            --testRunner command \
+            --commandRunner.command "exec env FIRST_FAIL_RUN_ID=$RUN_ID FIRST_FAIL_LEDGER_DIR=$GITHUB_WORKSPACE/ledger-new FIRST_FAIL_SHARD=${{ matrix.shard }} GITHUB_SHA=$GITHUB_SHA node .github/scripts/run-tests-first-fail.mjs -- --test-timeout=120000 $TESTS" \
+            --mutate "${{ matrix.mutate }}" \
+            --reporters clear-text,json --coverageAnalysis off \
+            --concurrency 1 --timeoutMS ${{ matrix.browser == 'chromium' && 120000 || 20000 }}
+          echo "NEW_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+          mv reports/mutation/mutation.json "$RUNNER_TEMP/report-new.json"
+      - name: Gate the new leg on the wrapper ledger
+        run: node .github/scripts/check-ledger-v2.mjs --ledger "$GITHUB_WORKSPACE/ledger-new" --report "$RUNNER_TEMP/report-new.json" --shard "${{ matrix.shard }}" --head "$GITHUB_SHA" --run-id "$NEW_RUN_ID"
+      - name: Compare verdicts
+        run: node .github/scripts/compare-shard-reports.mjs "$RUNNER_TEMP/report-old.json" "$RUNNER_TEMP/report-new.json" "comparison-${{ matrix.shard }}.json" "$OLD_SECONDS" "$NEW_SECONDS"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: comparison-${{ matrix.shard }}
+          path: comparison-*.json
+          if-no-files-found: ignore
