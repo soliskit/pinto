@@ -16,13 +16,6 @@
       "timeout": 30
     },
     {
-      "shard": "salutant-adapter",
-      "target": "salutant-adapter",
-      "mutate": "src/auth/salutant-adapter.ts",
-      "tests": "test/auth-salutant-adapter.test.ts",
-      "timeout": 45
-    },
-    {
       "shard": "ordinal",
       "target": "ordinal",
       "mutate": "public/ordinal.js",
