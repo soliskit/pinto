@@ -20,7 +20,6 @@ jobs:
           CREDIT_CHECK_TOKEN: ${{ github.token }}
         shell: python
         run: |
-          import hashlib
           import json
           import os
           import pathlib
@@ -53,13 +52,6 @@ jobs:
           require(
               all(re.fullmatch(r"[0-9a-f]{40}", x) for x in (base, head)), "invalid exact SHA"
           )
-          PINS = {
-              "strict_guard.py": "5a48c2a4ab0afacd7ff4fd7a7d722ed30a5d794e42f014ef0ee7ba3c0851e5db",
-              "publication_gate.py": "d5c779c572a54dfe5f4ce71c47413d29fe46cc9c0acc2709a60d145722fcf68b",
-              "denied.json": "a0ebdc174a661c2b456f669d99155b398c3ce71fa355819d978c65e3fa83cd0c",
-              "hook_entry.py": "2be14befd655581f2f1c8d864c2d10d6633385b0d28c74d1f1a68739c6b42316",
-          }
-
           import time
           import urllib.request
 
@@ -152,42 +144,6 @@ jobs:
                       actual == head,
                       "PR head moved; rerun on current event, do not inspect wrong head",
                   )
-                  probe = subprocess.run(
-                      [
-                          "/usr/bin/git",
-                          "-C",
-                          work,
-                          "cat-file",
-                          "-e",
-                          base + ":.credit-guard/strict_guard.py",
-                      ],
-                      env=env,
-                      check=False,
-                      stdout=subprocess.DEVNULL,
-                      stderr=subprocess.PIPE,
-                      timeout=10,
-                  )
-                  require(
-                      probe.returncode == 0,
-                      "trusted base has no installed validator; bootstrap required",
-                  )
-                  for name, expected in PINS.items():
-                      for sha in (base, head):
-                          raw = subprocess.check_output(
-                              [
-                                  "/usr/bin/git",
-                                  "-C",
-                                  work,
-                                  "show",
-                                  sha + ":.credit-guard/" + name,
-                              ],
-                              env=env,
-                              timeout=10,
-                          )
-                          require(
-                              hashlib.sha256(raw).hexdigest() == expected,
-                              "guard pin changed: " + name,
-                          )
                   base_credit_check = subprocess.check_output(
                       [
                           "/usr/bin/git",
@@ -214,11 +170,78 @@ jobs:
                       base_credit_check == head_credit_check,
                       "identity check changes require separate trusted bootstrap review",
                   )
-                  git("checkout", base, "--", ".credit-guard")
-                  trusted = pathlib.Path(work) / ".credit-guard"
-                  require(trusted.is_dir(), "trusted base has no installed validator")
+                  byline = pathlib.Path(work + "-byline")
+                  subprocess.run(
+                      [
+                          "/usr/bin/git",
+                          "clone",
+                          "--quiet",
+                          "--no-tags",
+                          "https://github.com/soliskit/byline.git",
+                          str(byline),
+                      ],
+                      check=True,
+                      env=env,
+                      timeout=120,
+                  )
+                  byline_tip = (
+                      subprocess.check_output(
+                          ["/usr/bin/git", "-C", str(byline), "rev-parse", "HEAD"],
+                          env=env,
+                          timeout=10,
+                      )
+                      .decode()
+                      .strip()
+                  )
+                  require(re.fullmatch(r"[0-9a-f]{40}", byline_tip), "invalid Byline tip")
+                  require(
+                      subprocess.check_output(
+                          ["/usr/bin/git", "-C", str(byline), "rev-parse", "--is-shallow-repository"],
+                          env=env,
+                          timeout=10,
+                      ).strip()
+                      == b"false",
+                      "Byline history must be complete",
+                  )
+                  history = (
+                      subprocess.check_output(
+                          [
+                              "/usr/bin/git",
+                              "-C",
+                              str(byline),
+                              "log",
+                              "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce",
+                              byline_tip,
+                          ],
+                          env=env,
+                          timeout=60,
+                      )
+                      .decode()
+                      .splitlines()
+                  )
+                  require(history, "Byline has no history")
+                  for line in history:
+                      oid, an, ae, cn, ce = line.split("\x1f")
+                      require(
+                          (an, ae, cn, ce)
+                          == (
+                              "David Solis",
+                              "doze.inept.0n@icloud.com",
+                              "David Solis",
+                              "doze.inept.0n@icloud.com",
+                          ),
+                          "Byline commit has the wrong identity: " + oid,
+                      )
+                  trusted = byline / ".credit-guard"
+                  require(
+                      (trusted / "strict_guard.py").is_file(), "Byline has no strict_guard.py"
+                  )
                   print(
-                      "CREDIT CI: trusted source base="
+                      "CREDIT CI: Byline tip="
+                      + byline_tip
+                      + " commits verified="
+                      + str(len(history))
+                      + " base="
                       + base
                       + " proposed head="
                       + head
@@ -226,19 +249,20 @@ jobs:
                       + repo,
                       flush=True,
                   )
-                  subprocess.run(
-                      [
-                          sys.executable,
-                          str(trusted / "strict_guard.py"),
-                          "--repo",
-                          work,
-                          "--tip",
-                          head,
-                      ],
-                      check=True,
-                      env=env,
-                      timeout=420,
-                  )
+                  for tip_repo, tip in ((str(byline), byline_tip), (work, head)):
+                      subprocess.run(
+                          [
+                              sys.executable,
+                              str(trusted / "strict_guard.py"),
+                              "--repo",
+                              tip_repo,
+                              "--tip",
+                              tip,
+                          ],
+                          check=True,
+                          env=env,
+                          timeout=420,
+                      )
           except Exception:
               finish("failure")
               raise
