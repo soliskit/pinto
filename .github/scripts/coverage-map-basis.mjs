@@ -41,6 +41,9 @@ export function measuredTestFiles(root, existingMap) {
   )
   const files = new Set()
   for (const entry of matrix.include) {
+    // Only ranged shards matter: their test lists are what selection
+    // rewrites. Whole-file shards keep their own single test file.
+    if (!String(entry.mutate ?? '').includes(':')) continue
     for (const f of String(entry.tests ?? '').split(/\s+/).filter(Boolean)) {
       files.add(f)
     }
