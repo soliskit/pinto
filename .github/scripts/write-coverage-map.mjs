@@ -65,6 +65,9 @@ function measuredTestFiles() {
   )
   const files = new Set()
   for (const entry of matrix.include) {
+    // Only ranged shards matter: their test lists are what selection
+    // rewrites. Whole-file shards keep their own single test file.
+    if (!String(entry.mutate ?? '').includes(':')) continue
     for (const f of String(entry.tests ?? '').split(/\s+/).filter(Boolean)) {
       files.add(f)
     }
@@ -196,26 +199,34 @@ function coveredLines(data) {
  * @returns {Promise<{ room: number[], index: number[] }>}
  */
 async function linesFor(dir, runStartedAt) {
-  const bindings = scopedSourceBindings(serverFiles())
-  const serverEntries = validateServerDir(
-    join(dir, 'server'),
-    runStartedAt,
-    new Set(serverFiles().map((f) => f.url)),
-    bindings
-  )
-  const serverMerged = mergeV8Entries(
-    serverEntries.map((e) => ({
-      url: e.url,
-      source: readFile(fileURLToPath(/** @type {string} */ (e.url))),
-      functions: e.functions
-    }))
-  )
-  const indexMerged = serverMerged.get(
-    serverFiles().find((f) => f.rel === INDEX).url
-  )
-  const index = indexMerged
-    ? coveredLines(await toFileCoverage(indexMerged, join(root, INDEX)))
-    : []
+  // A file that never starts the server leaves no server reports; that is
+  // empty coverage, not a failed run. The both-targets-empty check below
+  // still fails the generation for a file that exercises neither target.
+  const serverDir = join(dir, 'server')
+  const hasReports = readdirSync(serverDir).some((f) => f.endsWith('.json'))
+  let index = []
+  if (hasReports) {
+    const bindings = scopedSourceBindings(serverFiles())
+    const serverEntries = validateServerDir(
+      serverDir,
+      runStartedAt,
+      new Set(serverFiles().map((f) => f.url)),
+      bindings
+    )
+    const serverMerged = mergeV8Entries(
+      serverEntries.map((e) => ({
+        url: e.url,
+        source: readFile(fileURLToPath(/** @type {string} */ (e.url))),
+        functions: e.functions
+      }))
+    )
+    const indexMerged = serverMerged.get(
+      serverFiles().find((f) => f.rel === INDEX).url
+    )
+    index = indexMerged
+      ? coveredLines(await toFileCoverage(indexMerged, join(root, INDEX)))
+      : []
+  }
 
   let room = []
   const browserDir = join(dir, 'browser')
