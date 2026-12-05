@@ -1,6 +1,8 @@
 name: Coverage map
 
 on:
+  push:
+    branches: [coverage-map-gen]
   workflow_dispatch:
 
 permissions:
