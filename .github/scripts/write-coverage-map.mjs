@@ -37,6 +37,10 @@ import {
 import { scopedSourceBindings } from '../../test/measurement/node-source-identity.mjs'
 import { readFile, root, serverFiles } from '../../test/measurement/filelists.mjs'
 
+/**
+ * @typedef {{ version: number, basis: Record<string, string>, coverage?: Record<string, Record<string, number[]>> }} CoverageMap
+ */
+
 const here = dirname(fileURLToPath(import.meta.url))
 const ROOM = 'public/room.js'
 const INDEX = 'src/index.ts'
@@ -49,6 +53,10 @@ const out =
     ? resolve(args[args.indexOf('--out') + 1])
     : join(root, '.github', 'mutation-coverage-map.json')
 
+/**
+ * @param {string} msg
+ * @returns {never}
+ */
 const fail = (msg) => {
   console.error(msg)
   process.exit(1)
@@ -76,7 +84,7 @@ function runTestFile(testFile, dir) {
       process.env.NODE_OPTIONS || ''
     ].join(' ')
   }
-  return new Promise((resolvePromise, rejectPromise) => {
+  return new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
       ['--test', '--test-timeout=120000', testFile],
@@ -84,15 +92,15 @@ function runTestFile(testFile, dir) {
     )
     const killer = setTimeout(() => {
       child.kill('SIGKILL')
-      rejectPromise(
+      reject(
         new MeasurementFailure(`${testFile} exceeded 15 minutes; map not written`)
       )
     }, PER_FILE_TIMEOUT_MS)
     child.on('exit', (code) => {
       clearTimeout(killer)
-      if (code === 0) resolvePromise(undefined)
+      if (code === 0) resolve(undefined)
       else
-        rejectPromise(
+        reject(
           new MeasurementFailure(`${testFile} exited ${String(code)}; map not written`)
         )
     })
@@ -104,9 +112,10 @@ function runTestFile(testFile, dir) {
  * @returns {number[]}
  */
 function coveredLines(data) {
+  /** @type {Set<number>} */
   const lines = new Set()
   for (const [id, loc] of Object.entries(data.statementMap)) {
-    if ((data.s[id] ?? 0) > 0) {
+    if (Number(data.s[id] ?? 0) > 0) {
       for (let l = loc.start.line; l <= loc.end.line; l++) lines.add(l)
     }
   }
@@ -124,6 +133,7 @@ async function linesFor(dir, runStartedAt) {
   // still fails the generation for a file that exercises neither target.
   const serverDir = join(dir, 'server')
   const hasReports = readdirSync(serverDir).some((f) => f.endsWith('.json'))
+  /** @type {number[]} */
   let index = []
   if (hasReports) {
     const bindings = scopedSourceBindings(serverFiles())
@@ -134,20 +144,24 @@ async function linesFor(dir, runStartedAt) {
       bindings
     )
     const serverMerged = mergeV8Entries(
-      serverEntries.map((e) => ({
-        url: e.url,
-        source: readFile(fileURLToPath(/** @type {string} */ (e.url))),
-        functions: e.functions
-      }))
+      serverEntries.map((e) => {
+        const entry = /** @type {{ url: string, functions: unknown }} */ (e)
+        return {
+          url: entry.url,
+          source: readFile(fileURLToPath(entry.url)),
+          functions: entry.functions
+        }
+      })
     )
-    const indexMerged = serverMerged.get(
-      serverFiles().find((f) => f.rel === INDEX).url
-    )
+    const indexFile = serverFiles().find((f) => f.rel === INDEX)
+    if (!indexFile) fail(`${INDEX} is not a server source file`)
+    const indexMerged = serverMerged.get(indexFile.url)
     index = indexMerged
       ? coveredLines(await toFileCoverage(indexMerged, join(root, INDEX)))
       : []
   }
 
+  /** @type {number[]} */
   let room = []
   const browserDir = join(dir, 'browser')
   const captures = validateBrowserDir(browserDir)
@@ -155,10 +169,20 @@ async function linesFor(dir, runStartedAt) {
     checkNavigationCoverage(browserDir)
     const browserMerged = mergeV8Entries(
       captures.map((e) => {
+        const entry =
+          /** @type {{ url: string, source: string, functions: unknown }} */ (e)
         try {
-          return { url: new URL(String(e.url)).pathname, source: e.source, functions: e.functions }
+          return {
+            url: new URL(entry.url).pathname,
+            source: entry.source,
+            functions: entry.functions
+          }
         } catch {
-          return { url: e.url, source: e.source, functions: e.functions }
+          return {
+            url: entry.url,
+            source: entry.source,
+            functions: entry.functions
+          }
         }
       })
     )
@@ -170,10 +194,13 @@ async function linesFor(dir, runStartedAt) {
   return { room, index }
 }
 
+/** @type {CoverageMap | undefined} */
 let existingMap
 if (existsSync(out)) {
   try {
-    existingMap = JSON.parse(readFileSync(out, 'utf8'))
+    /** @type {unknown} */
+    const parsed = JSON.parse(readFileSync(out, 'utf8'))
+    existingMap = /** @type {CoverageMap} */ (parsed)
   } catch {
     fail(`existing map at ${out} is unreadable; refusing to build on it`)
   }

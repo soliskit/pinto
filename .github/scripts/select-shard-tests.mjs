@@ -38,12 +38,22 @@ if (mode !== 'write' && mode !== 'check') {
 const sha256 = (path) =>
   createHash('sha256').update(readFileSync(path)).digest('hex')
 
-const matrix = JSON.parse(readFileSync(RANGES_PATH, 'utf8'))
+/**
+ * @typedef {{ version: number, basis: Record<string, string>, coverage?: Record<string, Record<string, number[]>> }} CoverageMap
+ */
+
+/** @type {unknown} */
+const parsedMatrix = JSON.parse(readFileSync(RANGES_PATH, 'utf8'))
+const matrix = /** @type {{ include: Array<{ shard: string, target: string, mutate: string, tests?: string }> }} */ (
+  parsedMatrix
+)
 if (!existsSync(MAP_PATH)) {
   fail(`.github/mutation-coverage-map.json is missing; ${REGENERATE}`)
 }
-const map = JSON.parse(readFileSync(MAP_PATH, 'utf8'))
-if (map.version !== 1 || typeof map.basis !== 'object' || map.basis === null) {
+/** @type {unknown} */
+const parsedMap = JSON.parse(readFileSync(MAP_PATH, 'utf8'))
+const map = /** @type {CoverageMap} */ (parsedMap)
+if (map.version !== 1) {
   fail('mutation-coverage-map.json has an unsupported shape')
 }
 
@@ -73,7 +83,7 @@ if (setDiff.length > 0 || hashDiff.length > 0) {
  * @returns {string[]}
  */
 function selectionFor(shard) {
-  const current = String(shard.tests ?? '').split(/\s+/).filter(Boolean)
+  const current = (shard.tests ?? '').split(/\s+/).filter(Boolean)
   if (current.length === 0) {
     fail(`shard ${shard.shard} names no test files`)
   }
@@ -98,7 +108,7 @@ for (const shard of ranged) {
   const canonical = selected.join(' ')
   if (shard.tests !== canonical) {
     changed += 1
-    const before = String(shard.tests ?? '').split(/\s+/).filter(Boolean).length
+    const before = (shard.tests ?? '').split(/\s+/).filter(Boolean).length
     problems.push(
       `${shard.shard}: ${String(before)} -> ${String(selected.length)} test files`
     )
