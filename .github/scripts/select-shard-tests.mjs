@@ -1,7 +1,8 @@
 // Shard test selection from the coverage map. For each ranged shard in
-// .github/mutation-ranges.json the selected test list is the candidates
-// whose covered lines touch the shard's range; a range no candidate touches
-// keeps the full candidate list. Whole-file shards are untouched.
+// .github/mutation-ranges.json the selected test list is the shard's own
+// files whose covered lines touch the shard's range; a range no listed file
+// covers keeps the shard's full list. Selection only removes files, never
+// adds. Whole-file shards are untouched.
 //
 // Modes:
 //   write  rewrite the ranged shards' tests fields from the map
@@ -64,22 +65,27 @@ if (setDiff.length > 0 || hashDiff.length > 0) {
 }
 
 /**
- * The map's selection for one ranged shard, in candidate order.
- * @param {{ shard: string, target: string, mutate: string }} shard
+ * The map's selection for one ranged shard: the shard's own test list minus
+ * the files whose covered lines never touch the shard's range. Selection
+ * only removes; it never adds a file to a shard. A range no listed file
+ * covers keeps the shard's full list.
+ * @param {{ shard: string, target: string, mutate: string, tests?: string }} shard
  * @returns {string[]}
  */
 function selectionFor(shard) {
-  const candidates = map.candidates?.[shard.target]
-  if (!Array.isArray(candidates) || candidates.length === 0) {
-    fail(`the map names no candidates for target ${shard.target}`)
+  const current = String(shard.tests ?? '').split(/\s+/).filter(Boolean)
+  if (current.length === 0) {
+    fail(`shard ${shard.shard} names no test files`)
   }
   const [file, range] = shard.mutate.split(':')
   const [a, b] = range.split('-').map(Number)
-  const selected = candidates.filter((f) => {
-    const lines = map.coverage?.[f]?.[file]
+  const selected = current.filter((f) => {
+    const entry = map.coverage?.[f]
+    if (!entry) fail(`the map has no coverage for ${f}, named by ${shard.shard}`)
+    const lines = entry[file]
     return Array.isArray(lines) && lines.some((l) => l >= a && l <= b)
   })
-  return selected.length > 0 ? selected : candidates
+  return selected.length > 0 ? selected : current
 }
 
 const ranged = matrix.include.filter(
