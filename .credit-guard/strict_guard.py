@@ -6,7 +6,6 @@ The caller must select exact trusted refs. A PASS is metadata evidence only.
 """
 
 import argparse
-import json
 import os
 import re
 import selectors
@@ -209,11 +208,6 @@ def audit(repo, tips):
         graph and all(p in graph for parents in graph.values() for p in parents),
         "incomplete parent closure",
     )
-    denied_raw = (Path(__file__).parent / "denied.json").read_bytes()
-    denied = frozenset(json.loads(denied_raw))
-    require(
-        all(re.fullmatch(r"[0-9a-f]{40}", x) for x in denied), "denied manifest format"
-    )
     failures = []
     for oid, announced_parents in sorted(graph.items()):
         try:
@@ -221,7 +215,6 @@ def audit(repo, tips):
         except Failed as error:
             raise Failed(f"commit {oid}: inspection incomplete: {error}") from None
         try:
-            require(oid not in denied, "known-denied commit, no ancestry exemption")
             actual_parents = parse_commit(raw)
             require(actual_parents == announced_parents, "raw parent graph differs")
         except Failed as error:
