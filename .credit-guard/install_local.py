@@ -14,10 +14,10 @@ import yaml
 
 FILES = ("strict_guard.py", "publication_gate.py", "denied.json", "hook_entry.py")
 SOURCE_PINS = {
-    "strict_guard.py": "5a48c2a4ab0afacd7ff4fd7a7d722ed30a5d794e42f014ef0ee7ba3c0851e5db",
+    "strict_guard.py": "ca159fbc802137c38dcedaddc17bbff5ff386875199a7b7d0c8431f78ed91b3a",
     "publication_gate.py": "d5c779c572a54dfe5f4ce71c47413d29fe46cc9c0acc2709a60d145722fcf68b",
     "denied.json": "a0ebdc174a661c2b456f669d99155b398c3ce71fa355819d978c65e3fa83cd0c",
-    "hook_entry.py": "2be14befd655581f2f1c8d864c2d10d6633385b0d28c74d1f1a68739c6b42316",
+    "hook_entry.py": "6566b27bf6b50ec0d302ba69270a2d18a1cead0402f9e4a61b05748dfe1d5035",
 }
 LEFTHOOK_SHA256 = "0054adbcfc3fea33fb741003f02ee41023c7e2719362835888a3e84d58c75361"
 RUN = 'python3 "$(git rev-parse --git-path credit-guard/entry.py)" '

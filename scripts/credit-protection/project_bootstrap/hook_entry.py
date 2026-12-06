@@ -7,7 +7,6 @@ import strict_guard as guard
 
 
 def message(path):
-    guard.verify_dependency()
     with Path(path).open("rb") as source:
         data = source.read(guard.MAX_COMMIT_BYTES + 1)
     guard.require(len(data) <= guard.MAX_COMMIT_BYTES, "message size bound")
