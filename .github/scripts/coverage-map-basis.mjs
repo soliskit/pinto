@@ -36,15 +36,20 @@ export function listTree(dir) {
  * @returns {string[]}
  */
 export function measuredTestFiles(root, existingMap) {
-  const matrix = JSON.parse(
+  /** @type {unknown} */
+  const parsedMatrix = JSON.parse(
     readFileSync(join(root, '.github', 'mutation-ranges.json'), 'utf8')
   )
+  const matrix = /** @type {{ include: Array<{ mutate?: string, tests?: string }> }} */ (
+    parsedMatrix
+  )
+  /** @type {Set<string>} */
   const files = new Set()
   for (const entry of matrix.include) {
     // Only ranged shards matter: their test lists are what selection
     // rewrites. Whole-file shards keep their own single test file.
-    if (!String(entry.mutate ?? '').includes(':')) continue
-    for (const f of String(entry.tests ?? '').split(/\s+/).filter(Boolean)) {
+    if (!(entry.mutate ?? '').includes(':')) continue
+    for (const f of (entry.tests ?? '').split(/\s+/).filter(Boolean)) {
       files.add(f)
     }
   }
@@ -62,6 +67,7 @@ export function measuredTestFiles(root, existingMap) {
  * @param {string} root @param {string[]} entries @returns {string[]}
  */
 export function transitiveLocalImports(root, entries) {
+  /** @type {Set<string>} */
   const seen = new Set()
   const queue = [...entries]
   const IMPORT =
@@ -78,7 +84,7 @@ export function transitiveLocalImports(root, entries) {
       fail(`basis walk cannot read ${rel}`)
     }
     for (const match of text.matchAll(IMPORT)) {
-      const spec = match[1] ?? match[2]
+      const spec = match.slice(1).find((g) => g)
       if (!spec || !spec.startsWith('.')) continue
       const base = resolve(dirname(abs), spec)
       const candidates = statSync(base, { throwIfNoEntry: false })?.isDirectory()
