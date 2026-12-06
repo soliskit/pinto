@@ -22,7 +22,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
-      - run: npx playwright install --with-deps chromium
+      - run: |
+          for attempt in 1 2 3; do
+            if npx playwright install --with-deps chromium; then
+              exit 0
+            fi
+            echo "install attempt $attempt failed; refreshing apt and retrying"
+            sudo apt-get update
+            sleep 15
+          done
+          exit 1
       - name: Check Playwright package version
         run: node -e "process.exit(require('playwright/package.json').version===require('./package-lock.json').packages['node_modules/playwright'].version?0:1)"
       - name: Allow unprivileged low-port binds for the default-port probe
