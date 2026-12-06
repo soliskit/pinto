@@ -34,7 +34,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
-      - run: npx playwright install --with-deps chromium
+      - run: |
+          for attempt in 1 2 3; do
+            if npx playwright install --with-deps chromium; then
+              exit 0
+            fi
+            echo "install attempt $attempt failed; refreshing apt and retrying"
+            sudo apt-get update
+            sleep 15
+          done
+          exit 1
       - name: Run the slow tests
         shell: bash
         run: |
