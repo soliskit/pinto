@@ -45,8 +45,10 @@ Before joining, the camera and microphone buttons choose how you join; they do n
 | --------------------------- | ---------------------------------------------------------- |
 | `src/index.ts`              | The server: static files, `/config`, and Socket.IO         |
 | `src/ice-servers.ts`        | Fetches STUN and TURN servers from Twilio, with a fallback |
+| `src/escape-log-id.ts`      | Makes a caller-supplied id safe to write to the log        |
 | `public/`                   | The web client, served as is                               |
 | `public/home.js`            | Home page: clock and room name form                        |
+| `public/page-error.js`      | Shows page-level failures, even when `room.js` never runs  |
 | `public/room.js`            | Room page entry: loads the room modules and renders        |
 | `public/room-*.js`          | Room page modules: state, config, media, pairing, calls    |
 | `public/element.js`         | Finds an element by id and checks its type                 |
@@ -66,7 +68,7 @@ Before joining, the camera and microphone buttons choose how you join; they do n
 | `TWILIO_ACCOUNT_SID` |         | With `TWILIO_AUTH_TOKEN`, enables Twilio's STUN and TURN servers |
 | `TWILIO_AUTH_TOKEN`  |         | Twilio auth token                                                |
 
-Without both Twilio settings, or if the request to Twilio fails or does not answer within 5 seconds, the server returns Google's public STUN server. A direct connection may work without a relay. Networks that block it need a TURN relay.
+With neither Twilio setting, or if the request to Twilio fails or does not answer within 5 seconds, the server returns Google's public STUN server. With exactly one of the two set, the server prints an error and exits instead of starting. A direct connection may work without a relay. Networks that block it need a TURN relay.
 
 ## Endpoints
 
@@ -94,16 +96,26 @@ npm test
 
 Node's built-in test runner runs every `test/*.test.ts` file. Like the server, the tests are TypeScript that Node runs directly. To run one file, use `node --test test/room-in-call.test.ts`.
 
-| File                       | What it tests                                                                             |
-| -------------------------- | ----------------------------------------------------------------------------------------- |
-| `test/server.test.ts`      | The server in its own process: pages, `/config`, and Socket.IO rooms and call setup relay |
-| `test/ice-servers.test.ts` | Getting servers from Twilio, caching them, and falling back, with `fetch` faked           |
-| `test/ordinal.test.ts`     | `ordinal()`                                                                               |
-| `test/element.test.ts`     | `element()`, in the browser                                                               |
-| `test/home.test.ts`        | The home page clock and room name form                                                    |
-| `test/room-*.test.ts`      | The room page, by topic: joining, calls, admission and reconnects, camera, failures       |
-| `test/room-fixtures.ts`    | Shared pages, rooms and in-page recorders for the room tests                              |
-| `test/helpers.ts`          | Starts the server and Chromium for the tests                                              |
+| File                            | What it tests                                                                             |
+| ------------------------------- | ----------------------------------------------------------------------------------------- |
+| `test/server.test.ts`           | The server in its own process: pages, `/config`, and Socket.IO rooms and call setup relay |
+| `test/ice-servers.test.ts`      | Getting servers from Twilio, caching them, and falling back, with `fetch` faked           |
+| `test/ordinal.test.ts`          | `ordinal()`                                                                               |
+| `test/element.test.ts`          | `element()`, in the browser                                                               |
+| `test/home.test.ts`             | The home page clock and room name form                                                    |
+| `test/server-pages.test.ts`     | Refusal of bad room names at the server                                                   |
+| `test/server-startup.test.ts`   | Startup: the default port and refusal of a bad `PORT`                                     |
+| `test/port-validation.test.ts`  | `PORT` values the server accepts and refuses                                              |
+| `test/default-ports.test.ts`    | The default-port fallback: server and browser on ports 80 and 443                         |
+| `test/escape-log-id.test.ts`    | `escapeLogId()`: line breaks and control characters in logged ids                         |
+| `test/contrast.test.ts`         | Text contrast of the pages' controls                                                      |
+| `test/pinch-zoom.test.ts`       | Pages allow pinch zoom                                                                    |
+| `test/video-width.test.ts`      | Remote video and room name fit the page width                                             |
+| `test/config-*.test.ts`         | The `/config` request timeout and the join retry timings                                  |
+| `test/timings-defaults.test.ts` | The default join retry cadence                                                            |
+| `test/room-*.test.ts`           | The room page, by topic: joining, calls, admission and reconnects, camera, failures       |
+| `test/room-fixtures.ts`         | Shared pages, rooms and in-page recorders for the room tests                              |
+| `test/helpers.ts`               | Starts the server and Chromium for the tests                                              |
 
 The browser tests drive Chromium through [Playwright](https://playwright.dev), with a fake camera and microphone, and make real calls between pages. Install Chromium for Playwright once:
 
