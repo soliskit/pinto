@@ -48,7 +48,8 @@ Before joining, the camera and microphone buttons choose how you join; they do n
 | `src/ice-servers.ts`        | Fetches STUN and TURN servers from Twilio, with a fallback |
 | `public/`                   | The web client, served as is                               |
 | `public/home.js`            | Home page: clock and room name form                        |
-| `public/room.js`            | Room page: camera, microphone, calls, and controls         |
+| `public/room.js`            | Room page entry: loads the room modules and renders        |
+| `public/room-*.js`          | Room page modules: state, config, media, pairing, calls    |
 | `public/element.js`         | Finds an element by id and checks its type                 |
 | `public/ordinal.js`         | 1st, 2nd, 3rd for the room page's count of people          |
 | `types/client-globals.d.ts` | Types for the `Peer` and `io` globals the room page loads  |

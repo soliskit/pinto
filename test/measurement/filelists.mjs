@@ -23,6 +23,17 @@ export function browserFiles() {
     'public/home.js',
     'public/ordinal.js',
     'public/page-error.js',
+    'public/room-admission.js',
+    'public/room-calls.js',
+    'public/room-config.js',
+    'public/room-elements.js',
+    'public/room-errors.js',
+    'public/room-media.js',
+    'public/room-pairing-events.js',
+    'public/room-pairing.js',
+    'public/room-render.js',
+    'public/room-retention.js',
+    'public/room-state.js',
     'public/room.js'
   ].map((rel) => ({
     rel,
