@@ -262,8 +262,8 @@ jobs:
 
 
   # [PINTO] Mutation matrix, single-sourced from .github/mutation-ranges.json:
-  # whole-file shards plus ranged shards for the two dense targets
-  # (public/room.js, src/index.ts). A shard may carry a mutator family list,
+  # whole-file shards plus ranged shards for the dense targets
+  # (each public/room*.js module, src/index.ts). A shard may carry a mutator family list,
   # splitting one range into several jobs that each stay within the time cap.
   # The guard job validates every ranged target before any mutation run: the
   # AST span check runs on the original whole-file tiling, and a direct
@@ -315,7 +315,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for target in room index; do
+          for target in $(jq -r '[.include[] | select(.mutate | contains(":")) | .target] | unique | .[]' .github/mutation-ranges.json); do
             file=$(jq -r --arg t "$target" '[.include[] | select(.target == $t)][0].mutate | split(":")[0]' .github/mutation-ranges.json)
             ranges=$(jq -r --arg t "$target" '[.include[] | select(.target == $t) | {region: (.shard | sub("-[a-z]$";"")), r: (.mutate | split(":")[1] | split("-") | map(tonumber))}] | group_by(.region) | map([(map(.r[0]) | min), (map(.r[1]) | max)]) | unique | sort_by(.[0]) | map("\(.[0])-\(.[1])") | join(" ")' .github/mutation-ranges.json)
             node .github/scripts/check-mutation-ranges.mjs "$file" $ranges

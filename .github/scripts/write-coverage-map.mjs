@@ -1,7 +1,7 @@
 // Coverage-map generator for shard test selection. Runs every test file the
 // mutation matrix names, one file per run, under the measurement preloads
 // (PINTO_MEASURE): browser captures give the executed lines of
-// public/room.js, server V8 reports give the executed lines of src/index.ts.
+// the public/room*.js modules, server V8 reports give the executed lines of src/index.ts.
 // The map binds itself to the exact inputs by sha256: package.json, the
 // lockfile, every file under src/ and public/, and the transitive relative
 // imports of the measured test files. The selection script reads this map;
@@ -42,9 +42,12 @@ import { readFile, root, serverFiles } from '../../test/measurement/filelists.mj
  */
 
 const here = dirname(fileURLToPath(import.meta.url))
-const ROOM = 'public/room.js'
+/** The room page modules, one mutation target each */
+const ROOM_FILES = readdirSync(join(root, 'public'))
+  .filter((f) => /^room.*\.js$/.test(f))
+  .sort()
+  .map((f) => `public/${f}`)
 const INDEX = 'src/index.ts'
-const ROOM_URL = '/room.js'
 const PER_FILE_TIMEOUT_MS = 15 * 60 * 1000
 
 const args = process.argv.slice(2)
@@ -125,7 +128,7 @@ function coveredLines(data) {
 /**
  * Covered lines of the two targets from one measured run directory.
  * @param {string} dir @param {number} runStartedAt
- * @returns {Promise<{ room: number[], index: number[] }>}
+ * @returns {Promise<{ room: Record<string, number[]>, index: number[] }>}
  */
 async function linesFor(dir, runStartedAt) {
   // A file that never starts the server leaves no server reports; that is
@@ -161,8 +164,8 @@ async function linesFor(dir, runStartedAt) {
       : []
   }
 
-  /** @type {number[]} */
-  let room = []
+  /** @type {Record<string, number[]>} */
+  const room = Object.fromEntries(ROOM_FILES.map((f) => [f, []]))
   const browserDir = join(dir, 'browser')
   const captures = validateBrowserDir(browserDir)
   if (captures.length > 0) {
@@ -186,13 +189,19 @@ async function linesFor(dir, runStartedAt) {
         }
       })
     )
-    const roomMerged = browserMerged.get(ROOM_URL)
-    if (roomMerged) {
-      room = coveredLines(await toFileCoverage(roomMerged, join(root, ROOM)))
+    for (const file of ROOM_FILES) {
+      const merged = browserMerged.get(`/${file.slice('public/'.length)}`)
+      if (merged) {
+        room[file] = coveredLines(await toFileCoverage(merged, join(root, file)))
+      }
     }
   }
   return { room, index }
 }
+
+/** @param {Record<string, number[]>} room */
+const roomLineCount = (room) =>
+  Object.values(room).reduce((n, lines) => n + lines.length, 0)
 
 /** @type {CoverageMap | undefined} */
 let existingMap
@@ -210,7 +219,7 @@ console.error(
   `measuring ${String(testFiles.length)} test files: ${testFiles.join(', ')}`
 )
 const workDir = mkdtempSync(join(tmpdir(), 'pinto-coverage-map-'))
-/** @type {Record<string, { room: number[], index: number[] }>} */
+/** @type {Record<string, { room: Record<string, number[]>, index: number[] }>} */
 const perFile = {}
 for (const testFile of testFiles) {
   const dir = join(workDir, testFile.replaceAll('/', '_'))
@@ -219,12 +228,12 @@ for (const testFile of testFiles) {
   await runTestFile(testFile, dir)
   perFile[testFile] = await linesFor(dir, runStartedAt)
   console.error(
-    `${testFile}: ${ROOM} ${String(perFile[testFile].room.length)} lines, ${INDEX} ${String(perFile[testFile].index.length)} lines`
+    `${testFile}: public/room*.js ${String(roomLineCount(perFile[testFile].room))} lines, ${INDEX} ${String(perFile[testFile].index.length)} lines`
   )
 }
 
 for (const testFile of testFiles) {
-  if (perFile[testFile].room.length === 0 && perFile[testFile].index.length === 0) {
+  if (roomLineCount(perFile[testFile].room) === 0 && perFile[testFile].index.length === 0) {
     fail(
       `${testFile} recorded no coverage on either target; the measurement is incomplete and the map is not written`
     )
@@ -235,14 +244,14 @@ for (const testFile of testFiles) {
 const basis = {}
 for (const rel of basisFileList(root, testFiles)) basis[rel] = sha256(join(root, rel))
 
-const roomCandidates = testFiles.filter((f) => perFile[f].room.length > 0)
+const roomCandidates = testFiles.filter((f) => roomLineCount(perFile[f].room) > 0)
 const indexCandidates = testFiles.filter((f) => perFile[f].index.length > 0)
 
 /** @type {Record<string, Record<string, number[]>>} */
 const coverage = {}
 for (const testFile of testFiles) {
   coverage[testFile] = {
-    [ROOM]: perFile[testFile].room,
+    ...perFile[testFile].room,
     [INDEX]: perFile[testFile].index
   }
 }

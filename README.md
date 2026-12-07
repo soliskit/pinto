@@ -48,7 +48,8 @@ Before joining, the camera and microphone buttons choose how you join; they do n
 | `src/ice-servers.ts`        | Fetches STUN and TURN servers from Twilio, with a fallback |
 | `public/`                   | The web client, served as is                               |
 | `public/home.js`            | Home page: clock and room name form                        |
-| `public/room.js`            | Room page: camera, microphone, calls, and controls         |
+| `public/room.js`            | Room page entry: loads the room modules and renders        |
+| `public/room-*.js`          | Room page modules: state, config, media, pairing, calls    |
 | `public/element.js`         | Finds an element by id and checks its type                 |
 | `public/ordinal.js`         | 1st, 2nd, 3rd for the room page's count of people          |
 | `types/client-globals.d.ts` | Types for the `Peer` and `io` globals the room page loads  |
@@ -97,17 +98,18 @@ The client is plain JavaScript with types in JSDoc comments, checked by `tsconfi
 npm test
 ```
 
-Node's built-in test runner runs every `test/*.test.ts` file. Like the server, the tests are TypeScript that Node runs directly. To run one file, use `node --test test/room.test.ts`.
+Node's built-in test runner runs every `test/*.test.ts` file. Like the server, the tests are TypeScript that Node runs directly. To run one file, use `node --test test/room-in-call.test.ts`.
 
-| File                       | What it tests                                                                   |
-| -------------------------- | ------------------------------------------------------------------------------- |
-| `test/server.test.ts`      | The server in its own process: pages, `/config`, PeerJS, and Socket.IO rooms    |
-| `test/ice-servers.test.ts` | Getting servers from Twilio, caching them, and falling back, with `fetch` faked |
-| `test/ordinal.test.ts`     | `ordinal()`                                                                     |
-| `test/element.test.ts`     | `element()`, in the browser                                                     |
-| `test/home.test.ts`        | The home page clock and room name form                                          |
-| `test/room.test.ts`        | The room page: controls, photos, calls between pages, and reconnecting          |
-| `test/helpers.ts`          | Starts the server and Chromium for the tests                                    |
+| File                       | What it tests                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `test/server.test.ts`      | The server in its own process: pages, `/config`, PeerJS, and Socket.IO rooms        |
+| `test/ice-servers.test.ts` | Getting servers from Twilio, caching them, and falling back, with `fetch` faked     |
+| `test/ordinal.test.ts`     | `ordinal()`                                                                         |
+| `test/element.test.ts`     | `element()`, in the browser                                                         |
+| `test/home.test.ts`        | The home page clock and room name form                                              |
+| `test/room-*.test.ts`      | The room page, by topic: joining, calls, admission and reconnects, camera, failures |
+| `test/room-fixtures.ts`    | Shared pages, rooms and in-page recorders for the room tests                        |
+| `test/helpers.ts`          | Starts the server and Chromium for the tests                                        |
 
 The browser tests drive Chromium through [Playwright](https://playwright.dev), with a fake camera and microphone, and make real calls between pages. Install Chromium for Playwright once:
 

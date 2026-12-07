@@ -178,7 +178,7 @@ export async function eventually<T>(
   assert.deepEqual(actual, expected)
 }
 
-/** Runs in each page before its scripts, to record what room.js creates */
+/** Runs in each page before its scripts, to record what the room page creates */
 export function record() {
   const recorded: Window['recorded'] = {
     peerConnections: [],
