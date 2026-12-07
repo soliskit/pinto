@@ -194,7 +194,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -205,7 +205,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -216,7 +216,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -228,7 +228,7 @@
         "BooleanLiteral",
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -240,7 +240,7 @@
         "EqualityOperator",
         "LogicalOperator"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -257,7 +257,7 @@
         "MethodExpression",
         "Regex"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -268,7 +268,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -280,7 +280,7 @@
         "ConditionalExpression",
         "BooleanLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -292,7 +292,7 @@
         "CallExpression",
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -306,7 +306,7 @@
         "OptionalChaining",
         "ObjectLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -323,7 +323,7 @@
         "MethodExpression",
         "Regex"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -334,7 +334,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -346,7 +346,7 @@
         "ConditionalExpression",
         "BooleanLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -357,7 +357,7 @@
       "mutators": [
         "CallExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -368,7 +368,7 @@
       "mutators": [
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -379,7 +379,7 @@
       "mutators": [
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -398,7 +398,7 @@
         "MethodExpression",
         "Regex"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -409,7 +409,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -420,7 +420,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -431,7 +431,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -443,7 +443,7 @@
         "BooleanLiteral",
         "CallExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -454,7 +454,7 @@
       "mutators": [
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -466,7 +466,7 @@
         "EqualityOperator",
         "LogicalOperator"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -485,7 +485,7 @@
         "MethodExpression",
         "Regex"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -496,7 +496,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -507,7 +507,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -518,7 +518,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -530,7 +530,7 @@
         "BooleanLiteral",
         "CallExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -541,7 +541,7 @@
       "mutators": [
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -553,7 +553,7 @@
         "EqualityOperator",
         "LogicalOperator"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -572,7 +572,7 @@
         "MethodExpression",
         "Regex"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -583,7 +583,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -594,7 +594,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -605,7 +605,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -616,7 +616,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -627,7 +627,7 @@
       "mutators": [
         "BooleanLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -638,7 +638,7 @@
       "mutators": [
         "CallExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -649,7 +649,7 @@
       "mutators": [
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -661,7 +661,7 @@
         "EqualityOperator",
         "LogicalOperator"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -680,7 +680,7 @@
         "MethodExpression",
         "Regex"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -691,7 +691,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -702,7 +702,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -714,7 +714,7 @@
         "BooleanLiteral",
         "CallExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -725,7 +725,7 @@
       "mutators": [
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -739,7 +739,7 @@
         "OptionalChaining",
         "ObjectLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -756,7 +756,7 @@
         "MethodExpression",
         "Regex"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -767,7 +767,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -778,7 +778,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -789,7 +789,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -800,7 +800,7 @@
       "mutators": [
         "BooleanLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -811,7 +811,7 @@
       "mutators": [
         "CallExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -822,7 +822,7 @@
       "mutators": [
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -834,7 +834,7 @@
         "EqualityOperator",
         "LogicalOperator"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -846,7 +846,7 @@
         "OptionalChaining",
         "ObjectLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -863,7 +863,7 @@
         "MethodExpression",
         "Regex"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -874,7 +874,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -885,7 +885,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -896,7 +896,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -907,7 +907,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -918,7 +918,7 @@
       "mutators": [
         "BooleanLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -929,7 +929,7 @@
       "mutators": [
         "CallExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -940,7 +940,7 @@
       "mutators": [
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -961,7 +961,7 @@
         "MethodExpression",
         "Regex"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -972,7 +972,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -983,7 +983,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -994,7 +994,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1005,7 +1005,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1016,7 +1016,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1027,7 +1027,7 @@
       "mutators": [
         "BooleanLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1039,7 +1039,7 @@
         "CallExpression",
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1060,7 +1060,7 @@
         "MethodExpression",
         "Regex"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1071,7 +1071,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1082,7 +1082,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1093,7 +1093,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1104,7 +1104,7 @@
       "mutators": [
         "BooleanLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1115,7 +1115,7 @@
       "mutators": [
         "CallExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1126,7 +1126,7 @@
       "mutators": [
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1147,7 +1147,7 @@
         "MethodExpression",
         "Regex"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1158,7 +1158,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1169,7 +1169,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1180,7 +1180,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1191,7 +1191,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1202,7 +1202,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1213,7 +1213,7 @@
       "mutators": [
         "BooleanLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1224,7 +1224,7 @@
       "mutators": [
         "CallExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1235,7 +1235,7 @@
       "mutators": [
         "CallExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1246,7 +1246,7 @@
       "mutators": [
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1258,7 +1258,7 @@
         "EqualityOperator",
         "LogicalOperator"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1277,7 +1277,7 @@
         "MethodExpression",
         "Regex"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1288,7 +1288,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1299,7 +1299,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1310,7 +1310,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1321,7 +1321,7 @@
       "mutators": [
         "BooleanLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1332,7 +1332,7 @@
       "mutators": [
         "CallExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1343,7 +1343,7 @@
       "mutators": [
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1355,7 +1355,7 @@
         "EqualityOperator",
         "LogicalOperator"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1374,7 +1374,7 @@
         "MethodExpression",
         "Regex"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1385,7 +1385,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1396,7 +1396,7 @@
       "mutators": [
         "StringLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1407,7 +1407,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1419,7 +1419,7 @@
         "BooleanLiteral",
         "CallExpression"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1430,7 +1430,7 @@
       "mutators": [
         "BlockStatement"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -1451,7 +1451,7 @@
         "OptionalChaining",
         "ObjectLiteral"
       ],
-      "tests": "test/room.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
+      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts test/contrast.test.ts test/config-timings-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     }

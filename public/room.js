@@ -189,7 +189,7 @@ const peer = new Peer({
  * no sender check on replay. This ledger accounts for that store in three
  * classes - live, pending and unknown - drains the real store before any
  * charge is forgotten, and replays only messages from the call's own
- * peer. The served-bundle tripwire in room.test.ts pins the library
+ * peer. The served-bundle tripwire in room-camera-and-bundles.test.ts pins the library
  * internals this relies on. */
 
 /** The approved starting limits; qualify before raising any of them */
@@ -1205,7 +1205,7 @@ function retireAdmission(phase) {
   // the room while this page waits for its fresh Join click
   releaseRoomLock?.()
   // This touches socket.io's internal buffer; the served-bundle tripwire
-  // in room.test.ts pins what it relies on
+  // in room-camera-and-bundles.test.ts pins what it relies on
   socket.sendBuffer = socket.sendBuffer.filter(
     (packet) =>
       /** @type {{ data: unknown[] }} */ (packet).data[0] !== 'join-room'
@@ -1271,7 +1271,7 @@ callButton.addEventListener('click', () => {
     // acknowledgement stays registered and still resolves, on the
     // disconnect or on its own timeout, so nothing is left waiting.
     // This touches socket.io's internal buffer; the served-bundle
-    // tripwire in room.test.ts pins what it relies on
+    // tripwire in room-camera-and-bundles.test.ts pins what it relies on
     socket.sendBuffer = socket.sendBuffer.filter(
       (packet) =>
         /** @type {{ data: unknown[] }} */ (packet).data[0] !== 'join-room'
