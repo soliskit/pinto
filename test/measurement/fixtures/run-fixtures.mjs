@@ -640,7 +640,9 @@ await proof(
           }
         ])
       },
-      (e) => e instanceof MeasurementFailure && e.message.includes('socket.io')
+      (e) =>
+        e instanceof MeasurementFailure &&
+        e.message.includes('socket.io.min.js')
     )
   }
 )
