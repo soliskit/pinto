@@ -4,6 +4,7 @@ from pathlib import Path
 import normal_transport
 import publication_adapter
 from durable_journal import Journal
+from project_bootstrap.publication_gate import OWNERS
 from scoped_remote import ScopedRemote
 
 BASELINE = Path(__file__).resolve().parent / "baseline"
@@ -11,19 +12,18 @@ BASELINE = Path(__file__).resolve().parent / "baseline"
 if str(BASELINE) not in sys.path:
     sys.path.insert(0, str(BASELINE))
 
-TARGETS = frozenset(
-    {
-        "soliskit/tetris-js",
-        "soliskit/foundry",
-        "soliskit/soliskit.github.io",
-        "soliskit/profile",
-        "soliskit/litmus",
-        "soliskit/Tetris",
-        "soliskit/Arx",
-        "soliskit/salutant",
-        "soliskit/pinto",
-    }
+REPOSITORY_NAMES = (
+    "tetris-js",
+    "foundry",
+    "soliskit.github.io",
+    "profile",
+    "litmus",
+    "Tetris",
+    "Arx",
+    "salutant",
+    "pinto",
 )
+TARGETS = frozenset(f"{owner}/{repo}" for owner in OWNERS for repo in REPOSITORY_NAMES)
 
 
 class Authority:
@@ -47,7 +47,8 @@ def prepare(binding, checkout):
     from production_policy import issuer
 
     if (
-        binding["repo"] != issuer.policy.TARGET_REPOSITORY
+        binding["repo"].partition("/")[2]
+        != issuer.policy.TARGET_REPOSITORY.partition("/")[2]
         or binding["repo_id"] != issuer.policy.TARGET_REPOSITORY_ID
     ):
         raise ValueError("repository differs from reviewed format boundary")

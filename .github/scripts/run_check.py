@@ -148,10 +148,11 @@ def main():
 
     with open("pull_request_template.md") as f:
         template = f.read()
-    with open("description_config.json") as f:
-        config = json.load(f)
-    if config["repository"] != repo:
-        raise ValueError("Configuration repository mismatch.")
+    with open("credit-owner.json") as f:
+        owner = json.load(f)
+    account, _, repo_name = repo.partition("/")
+    if account not in owner["owners"] or repo_name != owner["repository"]:
+        raise ValueError("Repository identity outside approved scope.")
     expected = os.environ.get("RECOVERY_EXPECTED_SHA") or None
     if expected is not None and (
         len(expected) != 40 or any(c not in "0123456789abcdef" for c in expected)

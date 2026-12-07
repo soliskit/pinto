@@ -11,6 +11,10 @@ import hashlib
 import re
 from dataclasses import dataclass
 
+# Accounts that may own the repositories. Keep equal to .github/credit-owner.json.
+OWNERS = ("soliskit", "Soliskit-Studio")
+_OWNER_PATTERN = "|".join(re.escape(owner) for owner in OWNERS)
+
 POLICY_SHA256 = "a5436d175209dd86321f84fef08ad58fddf04af1d7548a9d63115c412667a01e"
 ACCEPTANCE_SHA256 = "b81696e725698d5e43cf9c5372b727e2185f85dd2e2eb8bf74ae5800623cc45a"
 IDENTITY = b"David Solis <doze.inept.0n@icloud.com>"
@@ -168,9 +172,9 @@ def assess(objects, expected):
     admission = expected.destination_admission
     if admission is None:
         require(
-            b.account == "soliskit"
+            b.account in OWNERS
             and re.fullmatch(
-                r"https://github\.com/soliskit/(?:Arx|Tetris|tetris-js|pinto|salutant|profile|litmus|foundry|soliskit\.github\.io)\.git",
+                rf"https://github\.com/(?:{_OWNER_PATTERN})/(?:Arx|Tetris|tetris-js|pinto|salutant|profile|litmus|foundry|soliskit\.github\.io)\.git",
                 b.remote,
             ),
             "unsupported account/destination",
@@ -194,9 +198,9 @@ def assess(objects, expected):
         )
         require(
             admission.profile == "fresh-root-exact-destination-v1"
-            and admission.account == "soliskit"
+            and admission.account in OWNERS
             and re.fullmatch(
-                r"https://github\.com/soliskit/[A-Za-z0-9_.-]+\.git",
+                rf"https://github\.com/(?:{_OWNER_PATTERN})/[A-Za-z0-9_.-]+\.git",
                 admission.remote,
             )
             and (

@@ -17,15 +17,12 @@ jobs:
       - name: Load and run trusted base checker
         env:
           GH_TOKEN: ${{ github.token }}
-          EXPECTED_REPO: soliskit/pinto
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import json, os, pathlib, runpy, sys, urllib.request
           repo = os.environ['GITHUB_REPOSITORY']
-          if repo != os.environ['EXPECTED_REPO']:
-              raise ValueError('Repository identity outside approved scope')
           with open(os.environ['GITHUB_EVENT_PATH']) as event_file:
               event = json.load(event_file)
           if event['pull_request']['base']['ref'] != 'main':
@@ -57,7 +54,7 @@ jobs:
               files = {
                   '.github/scripts/check_pr_title.py': 'check_pr_title.py',
                   '.github/scripts/run_title_check.py': 'run_title_check.py',
-                  '.github/title_config.json': 'title_config.json',
+                  '.github/credit-owner.json': 'credit-owner.json',
               }
               for source, destination in files.items():
                   request = urllib.request.Request(
@@ -72,4 +69,3 @@ jobs:
               raise
           sys.exit(result)
           PY
-
