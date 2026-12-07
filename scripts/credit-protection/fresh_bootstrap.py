@@ -112,7 +112,6 @@ def install(checkout, sources, expected, read_repository, verify_original, recor
     for name in (
         "strict_guard.py",
         "publication_gate.py",
-        "denied.json",
         "hook_entry.py",
         "prepush_admission.py",
     ):
@@ -248,7 +247,6 @@ def install(checkout, sources, expected, read_repository, verify_original, recor
     for name in (
         "strict_guard.py",
         "publication_gate.py",
-        "denied.json",
         "hook_entry.py",
     ):
         raw, _ = read_owned(source / name)
@@ -414,7 +412,6 @@ def rollback_fresh(receipt, verify_original, read_repository, record):
         for name in (
             "strict_guard.py",
             "publication_gate.py",
-            "denied.json",
             "hook_entry.py",
             "entry.py",
         )
