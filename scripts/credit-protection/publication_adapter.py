@@ -3,6 +3,7 @@ import json
 import re
 
 import object_plan
+from project_bootstrap.publication_gate import OWNERS
 
 
 class Stop(Exception):
@@ -30,7 +31,8 @@ def prepare(binding, read_object, admit_head):
     if set(binding) != required:
         raise Stop("publication binding fields differ")
     if (
-        not re.fullmatch(r"soliskit/[A-Za-z0-9_.-]+", binding["repo"])
+        not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", binding["repo"])
+        or binding["repo"].partition("/")[0] not in OWNERS
         or not binding["ref"].startswith("refs/heads/")
         or binding["ref"] == "refs/heads/"
     ):
