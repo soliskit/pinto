@@ -38,8 +38,10 @@ jobs:
           event = json.loads(pathlib.Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
           pr = event["pull_request"]
           repo = os.environ["GITHUB_REPOSITORY"]
-          require(re.fullmatch(r"soliskit/[A-Za-z0-9_.-]+", repo), "unexpected repository")
-          require(repo == "soliskit/pinto", "wrong repository")
+          require(
+              re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo), "unexpected repository"
+          )
+          account, _, repo_name = repo.partition("/")
           require(
               pr["base"]["repo"]["full_name"] == repo and pr["base"]["ref"] == "main",
               "wrong base",
@@ -56,7 +58,7 @@ jobs:
           import urllib.request
 
           CHECK_NAME = "Credit exact head v1"
-          API = "https://api.github.com/repos/soliskit/pinto/check-runs"
+          API = "https://api.github.com/repos/" + repo + "/check-runs"
 
 
           def api(method, suffix, payload):
@@ -144,6 +146,17 @@ jobs:
                       actual == head,
                       "PR head moved; rerun on current event, do not inspect wrong head",
                   )
+                  owner = json.loads(
+                      subprocess.check_output(
+                          ["/usr/bin/git", "-C", work, "show", base + ":.github/credit-owner.json"],
+                          env=env,
+                          timeout=10,
+                      )
+                  )
+                  require(
+                      account in owner["owners"] and repo_name == owner["repository"],
+                      "wrong repository",
+                  )
                   base_credit_check = subprocess.check_output(
                       [
                           "/usr/bin/git",
@@ -177,7 +190,7 @@ jobs:
                           "clone",
                           "--quiet",
                           "--no-tags",
-                          "https://github.com/soliskit/byline.git",
+                          "https://github.com/" + account + "/byline.git",
                           str(byline),
                       ],
                       check=True,
