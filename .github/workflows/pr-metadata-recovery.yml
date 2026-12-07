@@ -26,7 +26,6 @@ jobs:
       - name: Validate inputs and run trusted base title checker
         env:
           GH_TOKEN: ${{ github.token }}
-          EXPECTED_REPO: soliskit/pinto
           INPUT_PR_NUMBER: ${{ github.event.inputs.pr_number }}
           INPUT_EXPECTED_HEAD: ${{ github.event.inputs.expected_head_sha }}
         shell: bash
@@ -35,8 +34,6 @@ jobs:
           python3 - <<'PY'
           import json, os, pathlib, runpy, sys, urllib.request
           repo = os.environ['GITHUB_REPOSITORY']
-          if repo != os.environ['EXPECTED_REPO']:
-              raise ValueError('Repository identity outside approved scope')
           raw_number = os.environ['INPUT_PR_NUMBER']
           if not raw_number.isdigit() or int(raw_number) <= 0 or str(int(raw_number)) != raw_number:
               raise ValueError('PR number must be canonical positive decimal')
@@ -73,7 +70,7 @@ jobs:
               files = {
                   '.github/scripts/check_pr_title.py': 'check_pr_title.py',
                   '.github/scripts/run_title_check.py': 'run_title_check.py',
-                  '.github/title_config.json': 'title_config.json',
+                  '.github/credit-owner.json': 'credit-owner.json',
               }
               for source, destination in files.items():
                   request = urllib.request.Request(
@@ -99,7 +96,6 @@ jobs:
       - name: Validate inputs and run trusted base description checker
         env:
           GH_TOKEN: ${{ github.token }}
-          EXPECTED_REPO: soliskit/pinto
           INPUT_PR_NUMBER: ${{ github.event.inputs.pr_number }}
           INPUT_EXPECTED_HEAD: ${{ github.event.inputs.expected_head_sha }}
         shell: bash
@@ -108,8 +104,6 @@ jobs:
           python3 - <<'PY'
           import json, os, pathlib, runpy, sys, urllib.request
           repo = os.environ['GITHUB_REPOSITORY']
-          if repo != os.environ['EXPECTED_REPO']:
-              raise ValueError('Repository identity outside approved scope')
           raw_number = os.environ['INPUT_PR_NUMBER']
           if not raw_number.isdigit() or int(raw_number) <= 0 or str(int(raw_number)) != raw_number:
               raise ValueError('PR number must be canonical positive decimal')
@@ -147,7 +141,7 @@ jobs:
                   '.github/scripts/check_pr_description.py': 'check_pr_description.py',
                   '.github/scripts/run_check.py': 'run_check.py',
                   '.github/pull_request_template.md': 'pull_request_template.md',
-                  '.github/description_config.json': 'description_config.json',
+                  '.github/credit-owner.json': 'credit-owner.json',
               }
               for source, destination in files.items():
                   request = urllib.request.Request(

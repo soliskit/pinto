@@ -104,10 +104,11 @@ def main():
         with urllib.request.urlopen(request, timeout=30) as response:
             return json.load(response)
 
-    with open("title_config.json") as f:
-        config = json.load(f)
-    if config["repository"] != repo:
-        raise ValueError("Configuration repository mismatch.")
+    with open("credit-owner.json") as f:
+        owner = json.load(f)
+    account, _, repo_name = repo.partition("/")
+    if account not in owner["owners"] or repo_name != owner["repository"]:
+        raise ValueError("Repository identity outside approved scope.")
     errors = run(api, repo, number, event["pull_request"]["head"]["sha"])
     for error in errors:
         print(error)
