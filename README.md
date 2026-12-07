@@ -97,17 +97,18 @@ The client is plain JavaScript with types in JSDoc comments, checked by `tsconfi
 npm test
 ```
 
-Node's built-in test runner runs every `test/*.test.ts` file. Like the server, the tests are TypeScript that Node runs directly. To run one file, use `node --test test/room.test.ts`.
+Node's built-in test runner runs every `test/*.test.ts` file. Like the server, the tests are TypeScript that Node runs directly. To run one file, use `node --test test/room-in-call.test.ts`.
 
-| File                       | What it tests                                                                   |
-| -------------------------- | ------------------------------------------------------------------------------- |
-| `test/server.test.ts`      | The server in its own process: pages, `/config`, PeerJS, and Socket.IO rooms    |
-| `test/ice-servers.test.ts` | Getting servers from Twilio, caching them, and falling back, with `fetch` faked |
-| `test/ordinal.test.ts`     | `ordinal()`                                                                     |
-| `test/element.test.ts`     | `element()`, in the browser                                                     |
-| `test/home.test.ts`        | The home page clock and room name form                                          |
-| `test/room.test.ts`        | The room page: controls, photos, calls between pages, and reconnecting          |
-| `test/helpers.ts`          | Starts the server and Chromium for the tests                                    |
+| File                       | What it tests                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| `test/server.test.ts`      | The server in its own process: pages, `/config`, PeerJS, and Socket.IO rooms        |
+| `test/ice-servers.test.ts` | Getting servers from Twilio, caching them, and falling back, with `fetch` faked     |
+| `test/ordinal.test.ts`     | `ordinal()`                                                                         |
+| `test/element.test.ts`     | `element()`, in the browser                                                         |
+| `test/home.test.ts`        | The home page clock and room name form                                              |
+| `test/room-*.test.ts`      | The room page, by topic: joining, calls, admission and reconnects, camera, failures |
+| `test/room-fixtures.ts`    | Shared pages, rooms and in-page recorders for the room tests                        |
+| `test/helpers.ts`          | Starts the server and Chromium for the tests                                        |
 
 The browser tests drive Chromium through [Playwright](https://playwright.dev), with a fake camera and microphone, and make real calls between pages. Install Chromium for Playwright once:
 
