@@ -65,7 +65,7 @@
     {
       "shard": "index-104-147",
       "target": "index",
-      "mutate": "src/index.ts:104-147",
+      "mutate": "src/index.ts:104-146",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45
@@ -73,7 +73,7 @@
     {
       "shard": "index-148-171-a",
       "target": "index",
-      "mutate": "src/index.ts:148-171",
+      "mutate": "src/index.ts:147-170",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -87,7 +87,7 @@
     {
       "shard": "index-148-171-b",
       "target": "index",
-      "mutate": "src/index.ts:148-171",
+      "mutate": "src/index.ts:147-170",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -100,7 +100,7 @@
     {
       "shard": "index-172-264-a",
       "target": "index",
-      "mutate": "src/index.ts:172-264",
+      "mutate": "src/index.ts:171-263",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -112,7 +112,7 @@
     {
       "shard": "index-172-264-b",
       "target": "index",
-      "mutate": "src/index.ts:172-264",
+      "mutate": "src/index.ts:171-263",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -125,7 +125,7 @@
     {
       "shard": "index-172-264-c",
       "target": "index",
-      "mutate": "src/index.ts:172-264",
+      "mutate": "src/index.ts:171-263",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -139,7 +139,7 @@
     {
       "shard": "index-172-264-d",
       "target": "index",
-      "mutate": "src/index.ts:172-264",
+      "mutate": "src/index.ts:171-263",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -151,7 +151,7 @@
     {
       "shard": "index-265-296",
       "target": "index",
-      "mutate": "src/index.ts:265-296",
+      "mutate": "src/index.ts:264-295",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45
@@ -409,7 +409,7 @@
     {
       "shard": "room-config-1-103-a",
       "target": "room-config",
-      "mutate": "public/room-config.js:1-103",
+      "mutate": "public/room-config.js:1-97",
       "mutators": [
         "ConditionalExpression"
       ],
@@ -420,7 +420,7 @@
     {
       "shard": "room-config-1-103-b",
       "target": "room-config",
-      "mutate": "public/room-config.js:1-103",
+      "mutate": "public/room-config.js:1-97",
       "mutators": [
         "StringLiteral"
       ],
@@ -431,7 +431,7 @@
     {
       "shard": "room-config-1-103-c",
       "target": "room-config",
-      "mutate": "public/room-config.js:1-103",
+      "mutate": "public/room-config.js:1-97",
       "mutators": [
         "BlockStatement",
         "EqualityOperator"
@@ -443,7 +443,7 @@
     {
       "shard": "room-config-1-103-d",
       "target": "room-config",
-      "mutate": "public/room-config.js:1-103",
+      "mutate": "public/room-config.js:1-97",
       "mutators": [
         "LogicalOperator",
         "BooleanLiteral",
