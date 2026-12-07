@@ -2,6 +2,11 @@ glob_matcher: doublestar
 pre-commit:
   parallel: true
   commands:
+    line-endings:
+      run: |
+        if git grep -Il --cached "$(printf '\r')" -- {staged_files}; then
+          echo 'CRLF line endings found in the files above'; exit 1
+        fi
     eslint:
       glob: '**/*.{js,mjs,cjs,ts,mts,cts,tsx}'
       run: ./node_modules/.bin/eslint -- {staged_files}
