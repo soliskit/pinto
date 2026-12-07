@@ -624,32 +624,12 @@
       "timeout": 45
     },
     {
-      "shard": "room-render-1-55-a",
+      "shard": "room-render-1-55",
       "target": "room-render",
       "mutate": "public/room-render.js:1-55",
-      "mutators": [
-        "StringLiteral",
-        "EqualityOperator",
-        "ArithmeticOperator",
-        "BlockStatement",
-        "MethodExpression"
-      ],
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
-      "timeout": 45
-    },
-    {
-      "shard": "room-render-1-55-b",
-      "target": "room-render",
-      "mutate": "public/room-render.js:1-55",
-      "mutators": [
-        "ConditionalExpression",
-        "BooleanLiteral",
-        "LogicalOperator"
-      ],
-      "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
-      "browser": "chromium",
-      "timeout": 45
+      "timeout": 75
     },
     {
       "shard": "room-state-1-52",

@@ -492,6 +492,10 @@ void test('a browser without Web Locks cannot join, and says so', async () => {
       'Pinto needs the Web Locks API to keep one tab per room, and this browser does not have it. Joining is disabled.'
     )
   await eventually(errorShows, true, 10_000)
+  assert.equal(
+    await page.locator('#status').textContent(),
+    'This browser cannot join a room'
+  )
 
   // The button must stay disabled even with the room connection open
   await ready(server, 'server').waitForOutput('- connected', connectedFrom)
