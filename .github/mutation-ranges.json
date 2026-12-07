@@ -431,7 +431,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
+      "tests": "test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -518,7 +518,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts",
+      "tests": "test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -896,7 +896,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
+      "tests": "test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
@@ -907,7 +907,7 @@
       "mutators": [
         "ConditionalExpression"
       ],
-      "tests": "test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
+      "tests": "test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
     },
