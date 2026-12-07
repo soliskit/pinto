@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { io } from 'socket.io-client'
@@ -37,11 +38,12 @@ void test('a refused Join retries on the real default cadence', async (t) => {
   const context = await browser.newContext({ baseURL: server.url })
   context.setDefaultTimeout(10_000)
   const page = await context.newPage()
-  const idResponse = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === '/peerjs/id'
-  )
+  // The page picks its own id; fixing it tells the test who the page is
+  const peerId = randomUUID()
+  await page.addInitScript((id) => {
+    crypto.randomUUID = () => id
+  }, peerId)
   await page.goto('/room/taken')
-  const peerId = await (await idResponse).text()
   await page.locator('#call:enabled').waitFor()
 
   // Someone already in the room holds the page's id, so each join

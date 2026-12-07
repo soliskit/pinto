@@ -24,15 +24,14 @@ export function browserFiles() {
     'public/ordinal.js',
     'public/page-error.js',
     'public/room-admission.js',
+    'public/room-call.js',
     'public/room-calls.js',
     'public/room-config.js',
     'public/room-elements.js',
     'public/room-errors.js',
     'public/room-media.js',
-    'public/room-pairing-events.js',
     'public/room-pairing.js',
     'public/room-render.js',
-    'public/room-retention.js',
     'public/room-state.js',
     'public/room.js'
   ].map((rel) => ({
@@ -47,7 +46,6 @@ export function browserFiles() {
 // mismatch fails the run. They are named in the inventory, never counted as
 // Pinto's own code.
 export function thirdPartyFiles() {
-  const peerjs = fileURLToPath(import.meta.resolve('peerjs/dist/peerjs.min.js'))
   // socket.io does not export its client dist through its exports map; the
   // server package serves it from this fixed location at the locked version.
   const socketio = join(
@@ -58,11 +56,6 @@ export function thirdPartyFiles() {
     'socket.io.min.js'
   )
   return [
-    {
-      name: 'peerjs',
-      servedPath: '/vendor/peerjs.min.js',
-      packageFile: peerjs
-    },
     {
       name: 'socket.io',
       servedPath: '/socket.io/socket.io.min.js',

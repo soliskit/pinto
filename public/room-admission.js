@@ -9,25 +9,24 @@ import {
   roomPeers,
   state
 } from './room-state.js'
+import { JOIN_RETRY_DELAY_MS, REQUEST_TIMEOUT_MS } from './room-config.js'
 import {
-  JOIN_RETRY_DELAY_MS,
-  REQUEST_TIMEOUT_MS,
-  TRANSPORT_RETRY_DELAY_MAX_MS,
-  TRANSPORT_RETRY_DELAY_MS
-} from './room-config.js'
-import { addCall, answerIfMember, removeCall } from './room-calls.js'
-import { drainAllRetention, retireCallFully } from './room-retention.js'
+  addCall,
+  answerIfMember,
+  removeCall,
+  retireCall,
+  startCall
+} from './room-calls.js'
 import {
   applyCamera,
   applyMic,
   errorReason,
-  outgoing,
   stopCapture
 } from './room-media.js'
 import { render } from './room-render.js'
 import { clearError, showError } from './room-errors.js'
 import { callButton, errorBox } from './room-elements.js'
-import { peer } from './room-pairing.js'
+import { selfId, socket } from './room-pairing.js'
 
 // Set when the room transport has spent its six attempts; a fresh Join
 // click re-opens it, and the next open connection clears it
@@ -73,14 +72,6 @@ function captureRoomLock() {
   })
 }
 
-// The room connection makes at most six transport attempts; running out is
-// terminal for this room session and shows the connection error
-const socket = io({
-  reconnectionAttempts: 6,
-  reconnectionDelay: TRANSPORT_RETRY_DELAY_MS,
-  reconnectionDelayMax: TRANSPORT_RETRY_DELAY_MAX_MS
-})
-
 /**
  * Retires the current admission: buffered join-room packets for the old
  * session drop before any flush, every call and early call closes, and
@@ -104,12 +95,9 @@ function retireAdmission(phase) {
   closedRoomCalls.clear()
   roomPeers.clear()
   state.rosterLoaded = false
-  for (const call of earlyCalls.splice(0)) retireCallFully(call)
+  for (const call of earlyCalls.splice(0)) retireCall(call)
   // Ending the call ends the camera and microphone capture too
   stopCapture()
-  // A terminal admission releases every remaining retention charge,
-  // unknown-source entries included, each drained before it is forgotten
-  drainAllRetention()
   state.roomPhase = phase
   state.joined = false
   render()
@@ -123,6 +111,11 @@ function retireAdmission(phase) {
 // and must stay live
 socket.on('connect', () => {
   roomTransportDead = false
+  // Join waits for the first open connection; later outages leave it as is
+  if (!state.socketOpened) {
+    state.socketOpened = true
+    render()
+  }
   if (state.roomPhase !== 'pending') state.roomEpoch++
 })
 
@@ -147,7 +140,9 @@ socket.io.on('reconnect_failed', () => {
   roomTransportDead = true
   showError(
     'Connection problem',
-    'The connection to the room could not be restored. Press Join to try again.'
+    state.socketOpened
+      ? 'The connection to the room could not be restored. Press Join to try again.'
+      : 'The connection to the server could not be made. Reload the page to try again.'
   )
 })
 
@@ -171,33 +166,12 @@ callButton.addEventListener('click', () => {
     closedRoomCalls.clear()
     roomPeers.clear()
     state.rosterLoaded = false
-    for (const call of earlyCalls.splice(0)) retireCallFully(call)
+    for (const call of earlyCalls.splice(0)) retireCall(call)
     // Ending the call ends the camera and microphone capture too
     stopCapture()
-    // Leaving releases every remaining retention charge with the admission
-    drainAllRetention()
     // A fresh connection leaves the room, and the server tells the others
     socket.disconnect().connect()
   } else {
-    if (state.retentionBroken) {
-      showError(
-        'Connection problem',
-        'Pinto cannot account for the messages the pairing library stores, so joining is disabled.'
-      )
-      render()
-      return
-    }
-    // Joining needs a live pairing connection: refuse while it is down
-    // rather than show a room membership that cannot call or be called
-    if (!peer.open || peer.disconnected) {
-      showError(
-        'Connection problem',
-        'The connection to the server is down, so joining is unavailable.',
-        'pairing'
-      )
-      render()
-      return
-    }
     const serial = ++state.joinSerial
     const epoch = state.roomEpoch
     state.roomPhase = 'pending'
@@ -213,7 +187,7 @@ callButton.addEventListener('click', () => {
         .emit(
           'join-room',
           roomName,
-          peer.id,
+          selfId,
           (
             /** @type {Error | null} */ error,
             /** @type {string[] | string | null} */ members
@@ -231,8 +205,7 @@ callButton.addEventListener('click', () => {
               state.roomEpoch++
               // A join that never happened must not leave capture running
               stopCapture()
-              for (const call of earlyCalls.splice(0)) retireCallFully(call)
-              drainAllRetention()
+              for (const call of earlyCalls.splice(0)) retireCall(call)
               showError('Cannot join', members)
               render()
               return
@@ -254,8 +227,7 @@ callButton.addEventListener('click', () => {
               state.roomEpoch++
               // A join that never happened must not leave capture running
               stopCapture()
-              for (const call of earlyCalls.splice(0)) retireCallFully(call)
-              drainAllRetention()
+              for (const call of earlyCalls.splice(0)) retireCall(call)
               render()
               return
             }
@@ -276,7 +248,7 @@ callButton.addEventListener('click', () => {
                 // A call that fails here belongs to no list; retire it so
                 // it cannot outlive the room. Retiring must not abandon
                 // the calls still waiting either
-                retireCallFully(call)
+                retireCall(call)
               }
             }
           }
@@ -333,25 +305,7 @@ socket.on('user-connected', (/** @type {string} */ peerId) => {
     clearError(`${surviving.call.connectionId}:waiting`)
     return
   }
-  // Accounting failed closed: no new calls, with the reason shown
-  if (state.retentionBroken) {
-    showError(
-      'Connection problem',
-      'Pinto cannot account for the messages the pairing library stores, so the person who just joined cannot be called.'
-    )
-    return
-  }
-  // While the pairing connection is down, peer.call returns undefined and
-  // addCall would throw; say why the joiner is not being called instead.
-  if (peer.disconnected) {
-    showError(
-      'Connection problem',
-      'The connection to the server is down, so the person who just joined cannot be called.',
-      'pairing'
-    )
-    return
-  }
-  const call = peer.call(peerId, outgoing)
+  const call = startCall(peerId)
   if (!call) {
     showError(
       'Connection problem',

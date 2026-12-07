@@ -101,20 +101,3 @@ void describe('socket sources in the page policy', () => {
     }
   })
 })
-
-void describe('the vendored PeerJS client', () => {
-  let server: Server
-  before(async () => {
-    server = await startServer()
-  })
-  after(async () => {
-    await server.stop()
-  })
-
-  void test('is served from the package, not the network', async () => {
-    const response = await fetch(`${server.url}/vendor/peerjs.min.js`)
-    assert.equal(response.status, 200)
-    assert.match(response.headers.get('content-type') ?? '', /javascript/)
-    assert.ok((await response.text()).length > 10_000)
-  })
-})

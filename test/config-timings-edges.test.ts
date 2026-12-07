@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { test, type TestContext } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { io } from 'socket.io-client'
@@ -37,11 +38,12 @@ async function occupyRoom(
     })
     squatter.once('connect_error', reject)
   })
-  const idResponse = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === '/peerjs/id'
-  )
+  // The page picks its own id; fixing it tells the test who the page is
+  const peerId = randomUUID()
+  await page.addInitScript((id) => {
+    crypto.randomUUID = () => id
+  }, peerId)
   await page.goto('/room/taken')
-  const peerId = await (await idResponse).text()
   await page.locator('#call:enabled').waitFor()
   squatter.emit('join-room', 'taken', peerId)
   await server.waitForOutput(`user: ${peerId} - joined: taken`)

@@ -1,6 +1,6 @@
 /**
  * Runs inside a user+network namespace: starts the server on port 80, opens a
- * room page and checks the PeerJS connection uses the default port (no explicit
+ * room page and checks the room connection uses the default port (no explicit
  * port in the URL), exercising the location.port fallback.
  * Prints FALLBACK-80-WS <url> on success.
  */
@@ -49,9 +49,9 @@ for (;;) {
 const browser = await chromium.launch({ args: ['--no-sandbox'] })
 const page = await browser.newPage()
 /** @type {string[]} */
-const peerSockets = []
+const roomSockets = []
 page.on('websocket', (ws) => {
-  if (ws.url().includes('/peerjs')) peerSockets.push(ws.url())
+  if (ws.url().includes('/socket.io/')) roomSockets.push(ws.url())
 })
 await page.goto('http://127.0.0.1/room/default-port-check', { timeout: 15_000 })
 if ((await page.evaluate(() => globalThis.location.port)) !== '') {
@@ -59,16 +59,16 @@ if ((await page.evaluate(() => globalThis.location.port)) !== '') {
   await finish(1)
 }
 const wsDeadline = Date.now() + 15_000
-while (peerSockets.length === 0) {
+while (roomSockets.length === 0) {
   if (Date.now() > wsDeadline) {
-    console.log('no PeerJS websocket was attempted')
+    console.log('no room websocket was attempted')
     await finish(1)
   }
   await sleep(100)
 }
 // A URL with no explicit port means the fallback picked the default port 80
-const url = new URL(peerSockets[0])
-console.log('FALLBACK-80-WS', peerSockets[0])
+const url = new URL(roomSockets[0])
+console.log('FALLBACK-80-WS', roomSockets[0])
 await browser.close()
 if (process.env.PINTO_MEASURE !== '1') server.kill('SIGKILL')
 await finish(url.port === '' ? 0 : 1)

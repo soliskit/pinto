@@ -2,6 +2,7 @@
 // page and room helpers, and the in-page recorders. Importing this file
 // registers the setup and cleanup hooks for the importing test file.
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { after, afterEach, before } from 'node:test'
 import { type Browser, type BrowserContext, type Page } from 'playwright'
 import { io } from 'socket.io-client'
@@ -27,53 +28,42 @@ export function gatedCapture() {
 /** Holds the page's processing of join answers until the test releases them,
  * oldest first, the way captureGate queues capture requests */
 export function heldJoinAnswer() {
-  let realIo: typeof import('socket.io-client').io
-  Object.defineProperty(window, 'io', {
-    configurable: true,
-    get() {
-      return (...args: Parameters<typeof import('socket.io-client').io>) => {
-        const socket = realIo(...args)
-        window.roomSocket = socket
-        const realEmit = socket.emit.bind(socket)
-        socket.emit = (event: string, ...rest: unknown[]) => {
-          const callback = rest.at(-1)
-          if (event === 'join-room' && typeof callback === 'function') {
-            rest.pop()
-            // Tag the attempt: the id stays harness metadata, never
-            // transmitted, and its ack outcome is recorded when the
-            // acknowledgement resolves in either direction
-            const attempt: {
-              id: number
-              outcome?: { answer: unknown[] } | { error: string }
-            } = { id: window.joinAttempts.length + 1 }
-            window.joinAttempts.push(attempt)
-            // The answer itself arrived in time: socket.io clears its ack
-            // timeout on arrival. Only the page's processing is held.
-            const ack = callback as (...args: unknown[]) => unknown
-            return realEmit(event, ...rest, (...answer: unknown[]) => {
-              const [error] = answer as [Error | null, ...unknown[]]
-              // Errors (ack timeout, disconnect flush) fire at once, the
-              // way socket.io would deliver them; only answers that
-              // actually arrived are held, with their raw payload
-              if (error !== null) {
-                attempt.outcome = { error: String(error) }
-                return ack(...answer)
-              }
-              attempt.outcome = { answer }
-              window.heldJoinAnswers.push({
-                answer,
-                release: () => ack(...answer)
-              })
-              return undefined
-            })
+  window.recorded.onSocket.push((socket) => {
+    window.roomSocket = socket
+    const realEmit = socket.emit.bind(socket)
+    socket.emit = (event: string, ...rest: unknown[]) => {
+      const callback = rest.at(-1)
+      if (event === 'join-room' && typeof callback === 'function') {
+        rest.pop()
+        // Tag the attempt: the id stays harness metadata, never
+        // transmitted, and its ack outcome is recorded when the
+        // acknowledgement resolves in either direction
+        const attempt: {
+          id: number
+          outcome?: { answer: unknown[] } | { error: string }
+        } = { id: window.joinAttempts.length + 1 }
+        window.joinAttempts.push(attempt)
+        // The answer itself arrived in time: socket.io clears its ack
+        // timeout on arrival. Only the page's processing is held.
+        const ack = callback as (...args: unknown[]) => unknown
+        return realEmit(event, ...rest, (...answer: unknown[]) => {
+          const [error] = answer as [Error | null, ...unknown[]]
+          // Errors (ack timeout, disconnect flush) fire at once, the
+          // way socket.io would deliver them; only answers that
+          // actually arrived are held, with their raw payload
+          if (error !== null) {
+            attempt.outcome = { error: String(error) }
+            return ack(...answer)
           }
-          return realEmit(event, ...rest)
-        }
-        return socket
+          attempt.outcome = { answer }
+          window.heldJoinAnswers.push({
+            answer,
+            release: () => ack(...answer)
+          })
+          return undefined
+        })
       }
-    },
-    set(value: typeof import('socket.io-client').io) {
-      realIo = value
+      return realEmit(event, ...rest)
     }
   })
   window.heldJoinAnswers = []
@@ -86,9 +76,11 @@ export function heldJoinAnswer() {
   }
 }
 
-/** Records, by caller peer id, every call the room page receives, every
- * one it closes or answers, the connections it answers on, and every
- * stream the page's outgoing calls receive with its sender's peer id */
+/** Records, by caller id, every offer the room page receives, every
+ * incoming call it closes or answers, the calls it answers, and every
+ * stream the page's outgoing calls receive with its sender's id. The call
+ * class is the page's own module: patching its prototype here reaches the
+ * calls the page makes. */
 export function recordRoomCalls() {
   window.incomingCalls = []
   window.closedCalls = []
@@ -97,72 +89,54 @@ export function recordRoomCalls() {
   window.outgoingStreams = []
   window.outgoingConns = []
   window.outgoingLocalStreams = []
-  let RealPeer: typeof Peer
-  Object.defineProperty(window, 'Peer', {
-    configurable: true,
-    get() {
-      return RealPeer
-    },
-    set(value: typeof Peer) {
-      RealPeer = value
-      type On = (
-        this: InstanceType<typeof Peer>,
-        event: string,
-        fn: (...args: unknown[]) => unknown
-      ) => unknown
-      const realOn = Reflect.get(value.prototype, 'on') as On
-      ;(value.prototype as { on: On }).on = function (
-        this: InstanceType<typeof Peer>,
-        event: string,
-        fn: (...args: unknown[]) => unknown
-      ) {
-        if (event !== 'call') return realOn.call(this, event, fn)
-        return realOn.call(this, event, ((
-          call: import('peerjs').MediaConnection
-        ) => {
-          window.incomingCalls.push(call.peer)
-          const realClose = call.close.bind(call)
-          call.close = () => {
-            window.closedCalls.push(call.peer)
-            realClose()
-          }
-          const realAnswer = call.answer.bind(call) as (
-            ...args: unknown[]
-          ) => unknown
-          call.answer = (...args: unknown[]) => {
-            window.answeredCalls.push(call.peer)
-            window.answeredConns.push(call)
-            return realAnswer(...args)
-          }
-          fn(call)
-        }) as (...args: unknown[]) => unknown)
-      }
-      const realCall = Reflect.get(value.prototype, 'call') as (
-        this: InstanceType<typeof Peer>,
-        ...args: unknown[]
-      ) => import('peerjs').MediaConnection
-      ;(value.prototype as { call: unknown }).call = function (
-        this: InstanceType<typeof Peer>,
-        ...args: unknown[]
-      ) {
-        const conn = realCall.apply(this, args)
-        window.outgoingConns.push(conn)
-        window.outgoingLocalStreams.push(args[1] as MediaStream)
-        conn.on('stream', (stream: MediaStream) =>
-          window.outgoingStreams.push({ peer: conn.peer, stream })
+  window.recorded.onSocket.push((socket) => {
+    // Registered before the page's own listener, so the offer is recorded
+    // even when the page turns it down
+    socket.on('signal', (from: string, message: { type?: string }) => {
+      if (message.type === 'offer') window.incomingCalls.push(from)
+    })
+  })
+  const callModule = '/room-call.js'
+  void (import(callModule) as Promise<{ Call: { prototype: TestCall } }>).then(
+    // eslint-disable-next-line promise/always-return
+    ({ Call }) => {
+      const proto = Call.prototype
+      const realStart = proto.start
+      proto.start = function (this: TestCall, stream: MediaStream) {
+        window.outgoingConns.push(this)
+        window.outgoingLocalStreams.push(stream)
+        this.on('stream', (received) =>
+          window.outgoingStreams.push({
+            peer: this.peer,
+            stream: received as MediaStream
+          })
         )
-        return conn
+        realStart.call(this, stream)
+      }
+      const realAnswer = proto.answer
+      proto.answer = function (this: TestCall, stream: MediaStream) {
+        window.answeredCalls.push(this.peer)
+        // A test names callers whose answer fails, to prove one
+        // failing waiting call cannot abandon the rest
+        if (window.failingAnswers?.includes(this.peer))
+          throw new Error('injected answer failure')
+        window.answeredConns.push(this)
+        realAnswer.call(this, stream)
+      }
+      const realClose = proto.close
+      proto.close = function (this: TestCall) {
+        if (this.offer !== undefined) window.closedCalls.push(this.peer)
+        realClose.call(this)
       }
     }
-  })
+  )
 }
 
 /**
  * Records the events a page's calls and room socket receive, each with the
  * page state read after its dispatch settles. The log is append-only:
  * assertions read the record, never a transient live DOM. Entries bind only
- * temporal association (this event's dispatch left this page state); they do
- * not by themselves prove which internal library path produced an event.
+ * temporal association (this event's dispatch left this page state).
  */
 export function recordCallTimeline() {
   type Entry = {
@@ -176,18 +150,10 @@ export function recordCallTimeline() {
     errorAfter?: string | null
     statusAfter?: string | null
   }
-  type Conn = {
-    connectionId: string
-    peer: string
-    open: boolean
-    emit: (event: string, ...args: unknown[]) => unknown
-    on: (event: 'close', fn: () => void) => unknown
-  }
   const w = window as unknown as {
     callTimeline: Entry[]
-    outgoingConns: Conn[]
+    outgoingConns: TestCall[]
     outgoingLocalStreams: MediaStream[]
-    recordCallTimelineClose: (conn: Conn) => void
   }
   w.callTimeline = []
   w.outgoingConns = []
@@ -205,83 +171,40 @@ export function recordCallTimeline() {
     }
     console.log(`Call-timeline-settled ${JSON.stringify(settled)}`)
   }
-  // 'close' dispatches through the PROTOTYPE emitter (super.emit), which
-  // bypasses the instance emit shadow. Record the real dispatch instead:
-  // this listener is registered before the page's own handlers, and the
-  // pinned emitter invokes listeners in registration order, so the entry
-  // is pushed before the page reacts and settled after the whole dispatch
-  const recordClose = (conn: Conn) => {
-    conn.on('close', () => {
+  // Incoming events reach onAny listeners before the page's own handlers
+  window.recorded.onSocket.push((socket) => {
+    socket.onAny((event: string, ...eventArgs: unknown[]) => {
       const entry: Entry = {
         i: w.callTimeline.length,
-        event: 'close',
-        conn: conn.connectionId
+        event,
+        peer: eventArgs[0] as string,
+        reason: eventArgs[1]
       }
       w.callTimeline.push(entry)
       console.log(`Call-timeline-event ${JSON.stringify(entry)}`)
+      // After the page's synchronous handlers for this event settle
       queueMicrotask(() => {
         snapshot(entry)
       })
     })
-  }
-  w.recordCallTimelineClose = recordClose
-  // The socket library loads after init scripts, so capture its assignment
-  // the way heldJoinAnswer does; incoming events reach onAny listeners
-  // before the page's own handlers (pinned client emitEvent)
-  let realIo: typeof import('socket.io-client').io
-  Object.defineProperty(window, 'io', {
-    configurable: true,
-    get() {
-      return (...args: Parameters<typeof import('socket.io-client').io>) => {
-        const socket = realIo(...args)
-        socket.onAny((event: string, ...eventArgs: unknown[]) => {
-          const entry: Entry = {
-            i: w.callTimeline.length,
-            event,
-            peer: eventArgs[0] as string,
-            reason: eventArgs[1]
-          }
-          w.callTimeline.push(entry)
-          console.log(`Call-timeline-event ${JSON.stringify(entry)}`)
-          // After the page's synchronous handlers for this event settle
-          queueMicrotask(() => {
-            snapshot(entry)
-          })
-        })
-        return socket
-      }
-    },
-    set(value: typeof import('socket.io-client').io) {
-      realIo = value
-    }
   })
-  let RealPeer: typeof Peer
-  Object.defineProperty(window, 'Peer', {
-    configurable: true,
-    get() {
-      return RealPeer
-    },
-    set(value: typeof Peer) {
-      RealPeer = value
-      const realCall = Reflect.get(value.prototype, 'call') as (
-        this: InstanceType<typeof Peer>,
-        ...args: unknown[]
-      ) => (typeof w.outgoingConns)[number]
-      ;(value.prototype as { call: unknown }).call = function (
-        this: InstanceType<typeof Peer>,
-        ...args: unknown[]
-      ) {
-        const conn = realCall.apply(this, args)
-        w.outgoingConns.push(conn)
-        w.outgoingLocalStreams.push(args[1] as MediaStream)
-        const realEmit = conn.emit.bind(conn)
+  const callModule = '/room-call.js'
+  void (import(callModule) as Promise<{ Call: { prototype: TestCall } }>).then(
+    // eslint-disable-next-line promise/always-return
+    ({ Call }) => {
+      const proto = Call.prototype
+      const realStart = proto.start
+      proto.start = function (this: TestCall, stream: MediaStream) {
+        w.outgoingConns.push(this)
+        w.outgoingLocalStreams.push(stream)
+        const realEmit = this.emit.bind(this)
         // The entry is pushed BEFORE dispatch so nested emissions keep
         // chronological order; the page state is attached after dispatch.
-        conn.emit = (event: string, ...eventArgs: unknown[]) => {
+        this.emit = (event: string, ...eventArgs: unknown[]) => {
           const entry: Entry = {
             i: w.callTimeline.length,
             event,
-            conn: conn.connectionId
+            conn: this.connectionId
           }
           if (event === 'iceStateChanged') entry.state = eventArgs[0] as string
           if (event === 'error') {
@@ -291,16 +214,16 @@ export function recordCallTimeline() {
           w.callTimeline.push(entry)
           console.log(`Call-timeline-event ${JSON.stringify(entry)}`)
           try {
-            return realEmit(event, ...eventArgs)
+            realEmit(event, ...eventArgs)
+            return
           } finally {
             snapshot(entry)
           }
         }
-        recordClose(conn)
-        return conn
+        realStart.call(this, stream)
       }
     }
-  })
+  )
 }
 
 export let server: Server | undefined
@@ -351,20 +274,26 @@ export interface Room {
 }
 
 /** Opens a room page and waits until Join can be pressed */
+/** Fix the id the page will pick, before it loads; returns that id */
+export async function fixPageId(page: Page): Promise<string> {
+  const id = randomUUID()
+  await page.addInitScript((fixed) => {
+    crypto.randomUUID = () => fixed
+  }, id)
+  return id
+}
+
 export async function openRoom(
   name: string,
   init?: (() => void) | (() => void)[],
   on?: Server
 ): Promise<Room> {
   const page = await newPage(init, on)
-  const idResponse = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === '/peerjs/id'
-  )
+  // The page picks its own id with crypto.randomUUID; fixing it here tells
+  // the test who the page is before it joins
+  const peerId = await fixPageId(page)
   await page.goto(`/room/${encodeURIComponent(name)}`)
-  const peerId = await (await idResponse).text()
   await page.locator('#call:enabled').waitFor()
-  // PeerJS makes one while checking what the browser supports
-  await page.evaluate(() => (window.recorded.peerConnections.length = 0))
   return { page, name, peerId }
 }
 
@@ -565,44 +494,109 @@ export function image(color: string, width: number, height: number) {
   }
 }
 
-/** A plain PeerJS client in its own page, to call room pages directly */
-export async function openCaller() {
-  const page = await newPage()
+/** A plain call client in its own page: it speaks the room's call setup
+ * messages directly, to call room pages the way another member's page does */
+export async function openCaller(on?: Server) {
+  const page = await newPage(undefined, on)
   await page.goto('/')
-  await page.addScriptTag({ url: '/vendor/peerjs.min.js' })
+  await page.addScriptTag({ url: '/socket.io/socket.io.min.js' })
   await page.evaluate(async () => {
     const stream = await navigator.mediaDevices.getUserMedia({
       video: true,
       audio: true
     })
-    const peer = new Peer({
-      host: location.hostname,
-      port: Number(location.port),
-      path: '/'
-    })
-    window.caller = { peer, stream, answered: new Set(), closed: new Set() }
+    const id = crypto.randomUUID()
+    const socket = io()
+    const connections = new Map<string, RTCPeerConnection>()
+    socket.on(
+      'signal',
+      (
+        _from: string,
+        message: {
+          type: string
+          connectionId: string
+          sdp?: string
+          candidate?: RTCIceCandidateInit
+        }
+      ) => {
+        const connection = connections.get(message.connectionId)
+        if (!connection) return
+        if (message.type === 'answer' && message.sdp !== undefined) {
+          void connection.setRemoteDescription({
+            type: 'answer',
+            sdp: message.sdp
+          })
+        }
+        if (message.type === 'candidate' && message.candidate) {
+          void connection.addIceCandidate(message.candidate).catch(() => null)
+        }
+      }
+    )
+    const caller: Window['caller'] = {
+      id,
+      stream,
+      answered: new Set(),
+      socket,
+      call: (peerId, onStream) => {
+        const connectionId = `mc_${crypto.randomUUID().replaceAll('-', '')}`
+        const connection = new RTCPeerConnection({ iceServers: [] })
+        connections.set(connectionId, connection)
+        for (const track of stream.getTracks())
+          connection.addTrack(track, stream)
+        let offered = false
+        const held: RTCIceCandidateInit[] = []
+        const sendCandidate = (candidate: RTCIceCandidateInit) =>
+          socket.emit('signal', id, peerId, {
+            type: 'candidate',
+            connectionId,
+            candidate
+          })
+        connection.onicecandidate = (event) => {
+          if (!event.candidate) return
+          if (offered) sendCandidate(event.candidate.toJSON())
+          else held.push(event.candidate.toJSON())
+        }
+        // Fires once for each track
+        connection.ontrack = (event) => {
+          caller.answered.add(connectionId)
+          onStream?.(event.streams[0])
+        }
+        void connection
+          .createOffer()
+          .then((offer) => connection.setLocalDescription(offer))
+          .then(() => {
+            socket.emit('signal', id, peerId, {
+              type: 'offer',
+              connectionId,
+              sdp: connection.localDescription?.sdp
+            })
+            offered = true
+            // eslint-disable-next-line promise/always-return
+            for (const candidate of held.splice(0)) sendCandidate(candidate)
+          })
+      }
+    }
+    window.caller = caller
+    await new Promise<void>((resolve) =>
+      socket.once('connect', () => {
+        resolve()
+      })
+    )
   })
-  await page.waitForFunction(() => window.caller.peer.open)
   return {
     page,
     call: (peerId: string) =>
       page.evaluate((peerId) => {
-        const call = window.caller.peer.call(peerId, window.caller.stream)
-        // Fires once for each track
-        call.on('stream', () => window.caller.answered.add(call.connectionId))
+        window.caller.call(peerId)
       }, peerId),
     /** Joins a room, so it counts as a member when it calls */
     join: async (roomName: string) => {
-      await page.addScriptTag({ url: '/socket.io/socket.io.min.js' })
       await page.evaluate(async (roomName) => {
-        const socket = io()
-        window.caller.socket = socket
-        await new Promise<void>((resolve) =>
-          socket.on('connect', () => {
-            resolve()
-          })
+        await window.caller.socket?.emitWithAck(
+          'join-room',
+          roomName,
+          window.caller.id
         )
-        await socket.emitWithAck('join-room', roomName, window.caller.peer.id)
       }, roomName)
     },
     /** How many of its calls have been answered with a stream */
@@ -626,36 +620,26 @@ export const answeredCalls = (page: Page): Promise<string[]> =>
 export const heldAnswers = (page: Page): Promise<unknown[][]> =>
   page.evaluate(() => window.heldJoinAnswers.map((held) => held.answer))
 
-/** Incoming calls are recorded but never answered: the offer arrives and the
- * page ignores it, so the caller's attempt stays pending */
+/** Incoming offers are recorded but never reach the page: it never hears of
+ * the call, so the caller's attempt stays pending */
 export function neverAnswerCalls() {
   window.incomingCalls = []
-  let RealPeer: typeof Peer
-  Object.defineProperty(window, 'Peer', {
-    configurable: true,
-    get() {
-      return RealPeer
-    },
-    set(value: typeof Peer) {
-      RealPeer = value
-      type On = (
-        this: InstanceType<typeof Peer>,
-        event: string,
-        fn: (...args: unknown[]) => unknown
-      ) => unknown
-      const realOn = Reflect.get(value.prototype, 'on') as On
-      ;(value.prototype as { on: On }).on = function (
-        this: InstanceType<typeof Peer>,
-        event: string,
-        fn: (...args: unknown[]) => unknown
-      ) {
-        if (event !== 'call') return realOn.call(this, event, fn)
-        return realOn.call(this, event, ((
-          call: import('peerjs').MediaConnection
-        ) => {
-          window.incomingCalls.push(call.peer)
-        }) as (...args: unknown[]) => unknown)
+  window.recorded.onSocket.push((socket) => {
+    const target = socket as unknown as {
+      onevent: (packet: { data: unknown[] }) => void
+    }
+    const realOnevent = target.onevent
+    target.onevent = function (packet) {
+      const [event, from, message] = packet.data as [
+        string,
+        string,
+        { type?: string } | undefined
+      ]
+      if (event === 'signal' && message?.type === 'offer') {
+        window.incomingCalls.push(from)
+        return
       }
+      realOnevent.call(this, packet)
     }
   })
 }

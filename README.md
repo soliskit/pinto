@@ -7,8 +7,7 @@ Share a room link and talk with friends. Pinto uses WebRTC to send audio and vid
 The Node server serves the app and helps browsers connect. A STUN server finds a browser's public address. A TURN server relays a call when browsers cannot connect directly. The server:
 
 - serves plain HTML, CSS, and JavaScript, with no build step
-- uses [PeerJS](https://peerjs.com/) to help browsers set up calls
-- uses [Socket.IO](https://socket.io/) for room updates
+- uses [Socket.IO](https://socket.io/) for room updates and to pass call setup messages between browsers, which then connect directly with WebRTC
 - gives browsers connection settings, including Twilio relays when configured
 
 ## Run locally
@@ -34,7 +33,7 @@ Open [http://localhost:4000](http://localhost:4000). Type a room name, or press 
 ## How a call works
 
 1. The room page fetches `/config` for the STUN and TURN servers.
-2. It connects to the PeerJS server, which gives it a random peer id, and to Socket.IO.
+2. It picks a random peer id and connects to Socket.IO.
 3. **Join** sends the room name and peer id. The server rejects an id already held by another connection in the same room, returns the room roster, and tells existing members about the newcomer. The page answers calls only from that roster.
 4. Media usually flows directly between browsers, or through a TURN relay when a direct link is blocked. **Leave** stops capture and reconnects the room socket; when the server sees a disconnect, it tells the room which ids that connection owned.
 
@@ -44,7 +43,7 @@ Before joining, the camera and microphone buttons choose how you join; they do n
 
 | Path                        | What it is                                                 |
 | --------------------------- | ---------------------------------------------------------- |
-| `src/index.ts`              | The server: static files, `/config`, PeerJS, and Socket.IO |
+| `src/index.ts`              | The server: static files, `/config`, and Socket.IO         |
 | `src/ice-servers.ts`        | Fetches STUN and TURN servers from Twilio, with a fallback |
 | `public/`                   | The web client, served as is                               |
 | `public/home.js`            | Home page: clock and room name form                        |
@@ -52,7 +51,7 @@ Before joining, the camera and microphone buttons choose how you join; they do n
 | `public/room-*.js`          | Room page modules: state, config, media, pairing, calls    |
 | `public/element.js`         | Finds an element by id and checks its type                 |
 | `public/ordinal.js`         | 1st, 2nd, 3rd for the room page's count of people          |
-| `types/client-globals.d.ts` | Types for the `Peer` and `io` globals the room page loads  |
+| `types/client-globals.d.ts` | Type for the `io` global the room page loads               |
 | `test/`                     | Tests, described under [Testing](#testing)                 |
 | `tsconfig.json`             | Type check settings for the server and the tests           |
 | `tsconfig.client.json`      | Type check settings for the client in `public/`            |
@@ -69,20 +68,15 @@ Before joining, the camera and microphone buttons choose how you join; they do n
 
 Without both Twilio settings, or if the request to Twilio fails or does not answer within 5 seconds, the server returns Google's public STUN server. A direct connection may work without a relay. Networks that block it need a TURN relay.
 
-Pinto uses PeerServer's default connection key, `peerjs`, on both sides. The `KEY` environment variable is no longer used. Existing clients using the previous key must reload after an upgrade.
-
 ## Endpoints
 
-| Path                          | Description                                                            |
-| ----------------------------- | ---------------------------------------------------------------------- |
-| `/`                           | Home page                                                              |
-| `/room/<name>`                | Room page                                                              |
-| `/config`                     | `{ iceServers }` for the client                                        |
-| `/peerjs/id`                  | New PeerJS client id                                                   |
-| `/peerjs`                     | PeerJS WebSocket                                                       |
-| `/socket.io`                  | Socket.IO, with `join-room`, `user-connected`, and `user-disconnected` |
-| `/vendor/peerjs.min.js`       | PeerJS browser client, served from `node_modules`                      |
-| `/socket.io/socket.io.min.js` | Socket.IO browser client, served by Socket.IO                          |
+| Path                          | Description                                                                      |
+| ----------------------------- | -------------------------------------------------------------------------------- |
+| `/`                           | Home page                                                                        |
+| `/room/<name>`                | Room page                                                                        |
+| `/config`                     | `{ iceServers }` for the client                                                  |
+| `/socket.io`                  | Socket.IO, with `join-room`, `signal`, `user-connected`, and `user-disconnected` |
+| `/socket.io/socket.io.min.js` | Socket.IO browser client, served by Socket.IO                                    |
 
 ## Writing TypeScript and JavaScript
 
@@ -100,16 +94,16 @@ npm test
 
 Node's built-in test runner runs every `test/*.test.ts` file. Like the server, the tests are TypeScript that Node runs directly. To run one file, use `node --test test/room-in-call.test.ts`.
 
-| File                       | What it tests                                                                       |
-| -------------------------- | ----------------------------------------------------------------------------------- |
-| `test/server.test.ts`      | The server in its own process: pages, `/config`, PeerJS, and Socket.IO rooms        |
-| `test/ice-servers.test.ts` | Getting servers from Twilio, caching them, and falling back, with `fetch` faked     |
-| `test/ordinal.test.ts`     | `ordinal()`                                                                         |
-| `test/element.test.ts`     | `element()`, in the browser                                                         |
-| `test/home.test.ts`        | The home page clock and room name form                                              |
-| `test/room-*.test.ts`      | The room page, by topic: joining, calls, admission and reconnects, camera, failures |
-| `test/room-fixtures.ts`    | Shared pages, rooms and in-page recorders for the room tests                        |
-| `test/helpers.ts`          | Starts the server and Chromium for the tests                                        |
+| File                       | What it tests                                                                             |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| `test/server.test.ts`      | The server in its own process: pages, `/config`, and Socket.IO rooms and call setup relay |
+| `test/ice-servers.test.ts` | Getting servers from Twilio, caching them, and falling back, with `fetch` faked           |
+| `test/ordinal.test.ts`     | `ordinal()`                                                                               |
+| `test/element.test.ts`     | `element()`, in the browser                                                               |
+| `test/home.test.ts`        | The home page clock and room name form                                                    |
+| `test/room-*.test.ts`      | The room page, by topic: joining, calls, admission and reconnects, camera, failures       |
+| `test/room-fixtures.ts`    | Shared pages, rooms and in-page recorders for the room tests                              |
+| `test/helpers.ts`          | Starts the server and Chromium for the tests                                              |
 
 The browser tests drive Chromium through [Playwright](https://playwright.dev), with a fake camera and microphone, and make real calls between pages. Install Chromium for Playwright once:
 

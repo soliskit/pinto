@@ -56,7 +56,7 @@ export default defineConfig(
       files: ['public/**/*.js', 'types/**/*.ts']
     })),
     languageOptions: {
-      globals: { ...globals.browser, Peer: 'readonly', io: 'readonly' },
+      globals: { ...globals.browser, io: 'readonly' },
       parserOptions: {
         project: ['./tsconfig.client.json'],
         tsconfigRootDir: import.meta.dirname
@@ -100,7 +100,7 @@ export default defineConfig(
   {
     files: ['public/**/*.js'],
     languageOptions: {
-      globals: { ...globals.browser, Peer: 'readonly', io: 'readonly' }
+      globals: { ...globals.browser, io: 'readonly' }
     }
   }
 )

@@ -182,9 +182,8 @@ export async function eventually<T>(
 export function record() {
   const recorded: Window['recorded'] = {
     peerConnections: [],
-    peerSockets: [],
-    peerMessages: [],
-    mediaStreams: []
+    mediaStreams: [],
+    onSocket: []
   }
   window.recorded = recorded
 
@@ -204,14 +203,23 @@ export function record() {
     }
   }
 
-  window.WebSocket = class extends WebSocket {
-    constructor(url: string | URL, protocols?: string | string[]) {
-      super(url, protocols)
-      if (!String(url).includes('/peerjs')) return
-      recorded.peerSockets.push(this)
-      this.addEventListener('message', (event) =>
-        recorded.peerMessages.push(event.data as string)
-      )
+  // The socket library loads after init scripts, so capture its assignment.
+  // Every socket the page opens goes to the hooks other init scripts
+  // registered in recorded.onSocket, before the page's own code sees it
+  let realIo: typeof import('socket.io-client').io | undefined
+  Object.defineProperty(window, 'io', {
+    configurable: true,
+    get() {
+      if (!realIo) return undefined
+      const create = realIo
+      return (...args: Parameters<typeof create>) => {
+        const socket = create(...args)
+        for (const hook of recorded.onSocket) hook(socket)
+        return socket
+      }
+    },
+    set(value: typeof import('socket.io-client').io) {
+      realIo = value
     }
-  }
+  })
 }

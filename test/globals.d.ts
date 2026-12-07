@@ -1,5 +1,19 @@
 declare global {
-  const Peer: BrowserPeerConstructor
+  /** A room page's call, as the recorders in room-fixtures.ts see it */
+  interface TestCall {
+    peer: string
+    connectionId: string
+    open: boolean
+    /** Set on a call that answers an offer; the offer's description */
+    offer?: string
+    /** Null once the call closed; typed as present so tests read it plainly */
+    peerConnection: RTCPeerConnection
+    on: (event: string, listener: (...args: unknown[]) => void) => void
+    emit: (event: string, ...args: unknown[]) => void
+    start: (stream: MediaStream) => void
+    answer: (stream: MediaStream) => void
+    close: () => void
+  }
   const io: typeof import('socket.io-client').io
   interface Window {
     /** Capture requests held by the gatedCapture test init, oldest first */
@@ -23,11 +37,6 @@ declare global {
     /** [room, id] arguments of every join-room emit, in emission order
      *  (spyJoin and suppressJoinAckDelivery test inits) */
     joinEmits: unknown[][]
-    /** Makes every PeerJS reconnect fail until unblocked, keeping a
-     *  pairing outage real for the whole window (reconnectGuard init) */
-    blockPairingReconnect: () => void
-    /** Lets PeerJS reconnects use real sockets again (reconnectGuard) */
-    unblockPairingReconnect: () => void
     /** Join-room attempts tagged by the heldJoinAnswer and
      *  suppressJoinAckDelivery test inits, in emission order; the outcome
      *  records the ack resolving in either direction. Harness metadata
@@ -50,16 +59,14 @@ declare global {
     /** Callers whose incoming calls the room page answered (recordRoomCalls) */
     answeredCalls: string[]
     /** Incoming calls the room page answered (recordRoomCalls) */
-    answeredConns: import('peerjs').MediaConnection[]
+    answeredConns: TestCall[]
     /** Callers whose wrapped answer throws instead of answering; a test
      *  sets this to prove failure isolation (recordRoomCalls) */
     failingAnswers: string[] | undefined
-    /** The room page's own Peer, for library-state checks (recordRoomCalls) */
-    roomPeer: InstanceType<typeof Peer>
     /** Streams received on the room page's outgoing calls, by sender (recordRoomCalls) */
     outgoingStreams: { peer: string; stream: MediaStream }[]
     /** The room page's outgoing call connections (recordRoomCalls) */
-    outgoingConns: import('peerjs').MediaConnection[]
+    outgoingConns: TestCall[]
     /** Streams the room page passed to its outgoing calls (recordRoomCalls) */
     outgoingLocalStreams: MediaStream[]
     recorded: {
@@ -68,19 +75,19 @@ declare global {
       /** Every stream any getUserMedia call returned, oldest first */
       mediaStreams: MediaStream[]
       peerConnections: RTCPeerConnection[]
-      /** WebSockets to the PeerJS server, and the messages they received */
-      peerSockets: WebSocket[]
-      peerMessages: string[]
+      /** Hooks run on every socket the page opens, before its own code (see record in helpers.ts) */
+      onSocket: ((socket: ReturnType<typeof io>) => void)[]
     }
     caller: {
-      peer: InstanceType<typeof Peer>
+      /** The id it joins rooms with and sends call messages from */
+      id: string
       stream: MediaStream
       /** Ids of the calls answered with a stream */
       answered: Set<string>
-      /** Ids of the calls closed without one */
-      closed: Set<string>
       /** Its Socket.IO connection, once it joins a room */
       socket?: ReturnType<typeof io>
+      /** Offers a call to a member; the callback gets each stream received */
+      call: (peerId: string, onStream?: (stream: MediaStream) => void) => void
     }
   }
 }

@@ -1,19 +1,27 @@
 // @ts-check
-// The pairing (PeerJS) connection, created from the server config.
-import { config } from './room-config.js'
+// The room connection every message of the page travels over, including the
+// messages that set calls up, and who this page is on it.
+import {
+  TRANSPORT_RETRY_DELAY_MAX_MS,
+  TRANSPORT_RETRY_DELAY_MS
+} from './room-config.js'
 
-/** @typedef {import('./room-state.js').MediaConnection} MediaConnection */
+/** A random id as 32 hex digits; crypto.randomUUID needs a secure page, this does not */
+export function randomId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join(
+    ''
+  )
+}
 
-const secure = location.protocol === 'https:'
+/** The id other members know this page by, new on every page load */
+export const selfId =
+  typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : randomId()
 
-/**
- * PeerJS call can return undefined while disconnected or without a stream.
- * @type {Omit<import('peerjs').Peer, 'call'> & { call: (peerId: string, stream: MediaStream) => MediaConnection | undefined }}
- */
-export const peer = new Peer({
-  host: location.hostname,
-  port: Number(location.port) || (secure ? 443 : 80),
-  secure,
-  path: '/',
-  config: { iceServers: config.iceServers }
+// The room connection makes at most six transport attempts; running out is
+// terminal for this room session and shows the connection error
+export const socket = io({
+  reconnectionAttempts: 6,
+  reconnectionDelay: TRANSPORT_RETRY_DELAY_MS,
+  reconnectionDelayMax: TRANSPORT_RETRY_DELAY_MAX_MS
 })

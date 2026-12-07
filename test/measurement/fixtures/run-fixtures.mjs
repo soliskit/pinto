@@ -635,12 +635,12 @@ await proof(
       () => {
         checkServedScripts([
           {
-            url: 'http://localhost:1/vendor/peerjs.min.js',
+            url: 'http://localhost:1/socket.io/socket.io.min.js',
             source: 'tampered()'
           }
         ])
       },
-      (e) => e instanceof MeasurementFailure && e.message.includes('peerjs')
+      (e) => e instanceof MeasurementFailure && e.message.includes('socket.io')
     )
   }
 )

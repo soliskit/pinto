@@ -14,7 +14,6 @@ import {
   title
 } from './room-elements.js'
 import { photo } from './room-media.js'
-import { peer } from './room-pairing.js'
 
 export function render() {
   document.title = `Pinto | ${roomName}`
@@ -48,10 +47,9 @@ export function render() {
   removePhotoButton.hidden = state.cameraOn || !photo.src.startsWith('blob:')
   callButton.textContent = state.joined ? 'Leave' : 'Join'
   callButton.classList.toggle('end', state.joined)
-  // Leaving does not require an open pairing connection,
-  // so Leave stays usable while pairing is down
+  // Joining waits for the room connection to open once; Leave never waits
   callButton.disabled =
-    (!state.joined && !peer.open) ||
+    (!state.joined && !state.socketOpened) ||
     state.roomPhase === 'blocked' ||
     state.roomPhase === 'unsupported'
 }

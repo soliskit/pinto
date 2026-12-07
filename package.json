@@ -16,16 +16,12 @@
   },
   "dependencies": {
     "express": "5.3.0",
-    "peer": "1.0.2",
-    "peerjs": "1.5.5",
-    "socket.io": "4.8.4",
-    "ws": "8.23.1"
+    "socket.io": "4.8.4"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/express": "5.0.6",
     "@types/node": "26.6.11",
-    "@types/ws": "8.18.2",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.1.9",
     "eslint-plugin-prettier": "5.5.7",
@@ -44,7 +40,6 @@
   "description": "Pinto is a browser-based video calling app built with WebRTC. Share a room link, talk with friends, and switch between camera video and a photo.",
   "keywords": [
     "WebRTC",
-    "PeerJS",
     "Socket.io",
     "Video Conferencing"
   ],

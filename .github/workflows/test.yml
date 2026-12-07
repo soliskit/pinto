@@ -123,7 +123,7 @@ jobs:
   # verbatim to the browser tests (public/), the client type declarations
   # (types/), the tests, helpers, fixtures and measurement tooling (test/),
   # the CI definitions (.github/, including the mutation ranges and this
-  # classifier), the dependencies including the served PeerJS client
+  # classifier), the dependencies
   # (package.json, package-lock.json), the deployment configuration
   # (render.yaml), the tool configuration (including .gitignore), and the
   # requirements contract (docs/requirements.md), protected as a contract

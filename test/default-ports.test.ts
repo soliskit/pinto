@@ -105,7 +105,11 @@ void test(
     const { status, output } = (await runner())(
       'test/default-port-client.helper.mjs'
     )
-    assert.match(output, /FALLBACK-80-WS ws:\/\/127\.0\.0\.1\/peerjs/, output)
+    assert.match(
+      output,
+      /FALLBACK-80-WS ws:\/\/127\.0\.0\.1\/socket\.io\//,
+      output
+    )
     assert.equal(status, 0, output)
   }
 )
@@ -119,7 +123,7 @@ void test(
     )
     assert.match(
       output,
-      /FALLBACK-443-WSS wss:\/\/127\.0\.0\.1\/peerjs/,
+      /FALLBACK-443-WSS wss:\/\/127\.0\.0\.1\/socket\.io\//,
       output
     )
     assert.equal(status, 0, output)

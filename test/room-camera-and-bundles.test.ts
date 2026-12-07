@@ -34,28 +34,6 @@ void test('the served socket.io bundle matches what room admission depends on', 
   )
 })
 
-void test('the served pairing-library bundle matches what message retention depends on', async () => {
-  // Retention hooks the pairing library's internals: _getMessages returns
-  // a connection's retained messages and deletes them, getConnection looks
-  // a live connection up by peer and connection IDs, the socket message
-  // listener the constructor registered runs before the ledger's own, an
-  // unanswered call's close() emits nothing, _removeConnection drops the
-  // store with the connection, and answer() replays through the same
-  // _getMessages extraction. A bundle change must fail here and force a
-  // fresh look at all of them. The pin is the served file, not the npm
-  // package
-  const response = await fetch(
-    `${ready(server, 'server').url}/vendor/peerjs.min.js`
-  )
-  const hash = createHash('sha256')
-    .update(Buffer.from(await response.arrayBuffer()))
-    .digest('hex')
-  assert.equal(
-    hash,
-    '7604d8c31bec4f134b0d15c2d80b1d095ea18af005354f439f14291fcd7b4168'
-  )
-})
-
 void test('the photo chooser is reached with Tab and opened from the keyboard', async () => {
   const { page } = await openRoom('photo-keyboard')
   const focused = () => page.evaluate(() => document.activeElement?.id)
@@ -125,8 +103,7 @@ void test('a caller receives one video track and one audio track from the room',
   const caller = await openCaller()
   await caller.join(room.name)
   await caller.page.evaluate((peerId) => {
-    const call = window.caller.peer.call(peerId, window.caller.stream)
-    call.on('stream', (stream) => {
+    window.caller.call(peerId, (stream) => {
       ;(window.caller as unknown as { received: string[] }).received = stream
         .getTracks()
         .map((track) => track.kind)

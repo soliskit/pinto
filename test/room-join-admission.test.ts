@@ -17,58 +17,13 @@ import {
   join,
   newPage,
   openCaller,
+  fixPageId,
   openRoom,
   ready,
   recordRoomCalls,
   server,
   status
 } from './room-fixtures.ts'
-
-void test('after losing the PeerJS server, says so and reconnects with the same id', async () => {
-  const a = await openRoom('reconnect')
-  await a.page.evaluate(() => {
-    window.recorded.peerSockets[0].close()
-  })
-  await eventually(
-    async () => (await controls(a.page)).error,
-    'Connection problem: network: Lost connection to server.'
-  )
-
-  // room.js waits out its reconnect delay before reconnecting
-  const sockets = () =>
-    a.page.evaluate(() =>
-      window.recorded.peerSockets.map((socket) => {
-        const id = new URL(socket.url).searchParams.get('id')
-        return `${String(id)} ${socket.readyState === WebSocket.OPEN ? 'open' : 'closed'}`
-      })
-    )
-  await eventually(sockets, [`${a.peerId} closed`, `${a.peerId} open`], 8_000)
-
-  // And calls work again
-  const b = await openRoom('reconnect')
-  await join(a)
-  await join(b)
-  await eventually(status(a.page), '2nd in the room')
-  await eventually(status(b.page), '2nd in the room')
-  await eventually(async () => (await controls(a.page)).error, null)
-})
-
-void test('a rerender during a pairing outage keeps Leave enabled', async () => {
-  const room = await openRoom('leave-in-outage')
-  await join(room)
-  await room.page.evaluate(() => {
-    window.recorded.peerSockets[0].close()
-  })
-  await eventually(
-    async () => (await controls(room.page)).error,
-    'Connection problem: network: Lost connection to server.'
-  )
-
-  // Mute re-renders; leaving does not require an open pairing
-  // connection, so the outage must not disable Leave
-  await room.page.click('#mute')
-  assert.equal((await controls(room.page)).call, 'Leave')
-})
 
 void test('a roster answer that arrives after Leave is ignored', async () => {
   const room = await openRoom('stale-roster', [heldJoinAnswer, recordRoomCalls])
@@ -86,7 +41,7 @@ void test('a roster answer that arrives after Leave is ignored', async () => {
   // empty roster and the fresh one names the member; check both payloads
   assert.deepEqual(await heldAnswers(room.page), [
     [null, []],
-    [null, [await member.page.evaluate(() => window.caller.peer.id)]]
+    [null, [await member.page.evaluate(() => window.caller.id)]]
   ])
 
   // The stale empty answer lands first. If it loaded a roster, the member
@@ -94,7 +49,7 @@ void test('a roster answer that arrives after Leave is ignored', async () => {
   await room.page.evaluate(() => {
     window.releaseJoinAnswer()
   })
-  const memberId = await member.page.evaluate(() => window.caller.peer.id)
+  const memberId = await member.page.evaluate(() => window.caller.id)
   await member.call(room.peerId)
   // Sending the offer does not wait for the room page to process it; hold
   // the fresh answer until the call has arrived and queued behind it,
@@ -120,7 +75,7 @@ void test('a roster answer that arrives after Leave is ignored', async () => {
   await eventually(status(room.page), '2nd in the room')
 })
 
-void test('a call from outside the room is turned down while joined', async () => {
+void test('a call from outside the room never reaches the page while joined', async () => {
   const room = await openRoom('outsider', [heldJoinAnswer, recordRoomCalls])
   await join(room)
   // join() only waits for the server log; wait for the answer itself
@@ -131,78 +86,24 @@ void test('a call from outside the room is turned down while joined', async () =
   })
   await eventually(status(room.page), '1st in the room')
 
-  // The roster is loaded and empty: an outsider's offer is refused at once.
-  // The positive proof is the spy seeing the room close the outsider's
-  // incoming call (answerIfMember's refusal); the negative proof is that no
-  // stream is ever sent back (a caller-side close event cannot be the proof:
-  // peerjs.js emits nothing for a close before the call is open).
+  // The server relays call messages only between members of the room, so
+  // an outsider's offer is refused there and the page never hears of it
   const outsider = await openCaller() // Never joins the room
+  const from = ready(server, 'server').output().length
   await outsider.call(room.peerId)
-  const outsiderId = await outsider.page.evaluate(() => window.caller.peer.id)
-  await eventually(
-    () => closedCalls(room.page).then((ids) => ids.includes(outsiderId)),
-    true
-  )
+  await ready(server, 'server').waitForOutput('signal refused', from)
+  const outsiderId = await outsider.page.evaluate(() => window.caller.id)
 
   // A member's call right after is answered, so the refusal was a decision
   // about the outsider, not a stuck call path
   const member = await openCaller()
   await member.join('outsider')
   await member.call(room.peerId)
-  const memberId = await member.page.evaluate(() => window.caller.peer.id)
+  const memberId = await member.page.evaluate(() => window.caller.id)
   await eventually(member.answered, 1)
   assert.equal(await outsider.answered(), 0)
-  assert.deepEqual(await closedCalls(room.page), [outsiderId])
-  assert.ok(!(await closedCalls(room.page)).includes(memberId))
-  assert.deepEqual(await answeredCalls(room.page), [memberId])
-  await eventually(status(room.page), '2nd in the room')
-})
-
-void test('an outside call that beats the roster answer is turned down when it loads', async () => {
-  // The member joins first, so the page's held roster answer names them and
-  // the drain below decides both calls from the roster alone - not from a
-  // member-joined notification overtaking the held answer
-  const member = await openCaller()
-  await member.join('early-outsider')
-  const room = await openRoom('early-outsider', [
-    heldJoinAnswer,
-    recordRoomCalls
-  ])
-  await join(room) // Joined at the server; its roster answer is still held
-  const outsider = await openCaller() // Never joins the room
-
-  // Both calls arrive before the roster and wait for it. When it loads, the
-  // member's is answered and the outsider's is closed by the same pass, so
-  // neither is left waiting.
-  await outsider.call(room.peerId)
-  await member.call(room.peerId)
-  const outsiderId = await outsider.page.evaluate(() => window.caller.peer.id)
-  const memberId = await member.page.evaluate(() => window.caller.peer.id)
-  // Sending the offers does not wait for the room page to process them; both
-  // must have arrived (and queued) before the roster lands, or the drain
-  // loop under test never runs
-  await eventually(
-    () =>
-      incomingCalls(room.page).then(
-        (ids) => ids.includes(outsiderId) && ids.includes(memberId)
-      ),
-    true
-  )
-  // Still waiting: neither call answered nor closed, and the held answer
-  // names the member - the drain below is what decides both calls
+  assert.ok(!(await incomingCalls(room.page)).includes(outsiderId))
   assert.deepEqual(await closedCalls(room.page), [])
-  assert.deepEqual(await answeredCalls(room.page), [])
-  assert.deepEqual(await heldAnswers(room.page), [[null, [memberId]]])
-  await room.page.evaluate(() => {
-    window.releaseJoinAnswer()
-  })
-  await eventually(member.answered, 1)
-  await eventually(
-    () => closedCalls(room.page).then((ids) => ids.includes(outsiderId)),
-    true
-  )
-  assert.equal(await outsider.answered(), 0)
-  assert.ok(!(await closedCalls(room.page)).includes(memberId))
   assert.deepEqual(await answeredCalls(room.page), [memberId])
   await eventually(status(room.page), '2nd in the room')
 })
@@ -581,6 +482,7 @@ void test('a browser without Web Locks cannot join, and says so', async () => {
     })
   })
   const page = await context.newPage()
+  const connectedFrom = ready(server, 'server').output().length
   await page.goto('/room/no-locks')
 
   // The unsupported state blocks Join with its own error, distinct from the
@@ -591,16 +493,8 @@ void test('a browser without Web Locks cannot join, and says so', async () => {
     )
   await eventually(errorShows, true, 10_000)
 
-  // The button must stay disabled even with the pairing connection open:
-  // wait for the peer server's OPEN message, which room.js answers with a
-  // render, so the disabled check cannot pass on peer-not-open alone
-  const peerOpened = async () =>
-    page.evaluate(() =>
-      window.recorded.peerMessages.some((message) =>
-        message.includes('"type":"OPEN"')
-      )
-    )
-  await eventually(peerOpened, true, 10_000)
+  // The button must stay disabled even with the room connection open
+  await ready(server, 'server').waitForOutput('- connected', connectedFrom)
   assert.equal(await page.locator('#call').isDisabled(), true)
 })
 
@@ -615,21 +509,18 @@ void test('a room connection that never opens exhausts into the connection-error
   await context.route(/\/socket\.io\/\?/, (route) => route.abort())
   await context.routeWebSocket(/socket\.io/, (ws) => ws.close())
   const page = await context.newPage()
-  const idResponse = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === '/peerjs/id'
-  )
   const from = ready(server, 'server').output().length
   await page.goto('/room/never-opens')
-  await idResponse
 
   // Six attempts come and go, then the page says so instead of showing a
   // normal prompt that could never work
   const errorShows = async () =>
     ((await page.locator('#error').textContent()) ?? '').includes(
-      'The connection to the room could not be restored. Press Join to try again.'
+      'The connection to the server could not be made. Reload the page to try again.'
     )
   await eventually(errorShows, true, 30_000)
-  assert.equal(await status(page)(), 'Press Join to start the call')
+  // Nothing has ever connected, so there is nothing to join yet
+  assert.equal(await page.locator('#call').isDisabled(), true)
 
   // No connection ever reached the server, and no seventh attempt follows
   assert.ok(
@@ -648,15 +539,22 @@ void test('a fresh Join after transport exhaustion re-opens the connection and j
   context.setDefaultTimeout(10_000)
   contexts.push(context)
   await context.addInitScript(record)
-  await context.route(/\/socket\.io\/\?/, (route) => route.abort())
-  await context.routeWebSocket(/socket\.io/, (ws) => ws.close())
   const page = await context.newPage()
-  const idResponse = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === '/peerjs/id'
-  )
+  const peerId = await fixPageId(page)
   const from = ready(server, 'server').output().length
   await page.goto('/room/exhausted-rejoin')
-  const peerId = (await (await idResponse).text()).trim()
+  await page.locator('#call:enabled').waitFor()
+
+  // The connection is lost and every attempt to restore it fails
+  await context.route(/\/socket\.io\/\?/, (route) => route.abort())
+  await context.routeWebSocket(/socket\.io/, (ws) => ws.close())
+  await page.evaluate(async () => {
+    const pairing = '/room-pairing.js'
+    const { socket } = (await import(pairing)) as {
+      socket: { io: { engine: { close: () => void } } }
+    }
+    socket.io.engine.close()
+  })
 
   // Exhaustion first, then the network returns; the fresh Join click
   // re-opens the terminal transport and runs the full admission path
@@ -666,16 +564,13 @@ void test('a fresh Join after transport exhaustion re-opens the connection and j
     )
   await eventually(errorShows, true, 30_000)
   await context.unrouteAll()
+  await page.locator('#call:enabled').waitFor()
   await page.click('#call')
   await eventually(status(page), '1st in the room', 30_000)
 
-  // Exactly one new connection carried exactly one admission, and it is
-  // this page's: no stale packet rode the revival
+  // Exactly one admission, and it is this page's: no stale packet rode the
+  // revival
   const out = ready(server, 'server').output().slice(from)
-  assert.equal(
-    out.split('\n').filter((l) => l.includes('- connected')).length,
-    1
-  )
   assert.ok(out.includes(`user: ${peerId} - joined: exhausted-rejoin`))
   assert.equal(out.split('\n').filter((l) => l.includes('- joined')).length, 1)
 })
@@ -691,11 +586,8 @@ void test('a second tab joining the same room is Blocked and never emits', async
   await context.addInitScript(record)
   const openTab = async (): Promise<Room> => {
     const page = await context.newPage()
-    const idResponse = page.waitForResponse(
-      (response) => new URL(response.url()).pathname === '/peerjs/id'
-    )
+    const peerId = await fixPageId(page)
     await page.goto('/room/two-tabs')
-    const peerId = (await (await idResponse).text()).trim()
     await page.locator('#call:enabled').waitFor()
     return { page, name: 'two-tabs', peerId }
   }
@@ -722,23 +614,17 @@ void test('a second tab joining the same room is Blocked and never emits', async
     `user: ${first.peerId} - left: two-tabs`,
     left
   )
-  const retryId = second.page.waitForResponse(
-    (response) => new URL(response.url()).pathname === '/peerjs/id'
-  )
   await second.page.click('#error a')
-  const retryPeerId = (await (await retryId).text()).trim()
+  const retryPeerId = second.peerId
   await second.page.locator('#call:enabled').waitFor()
   await join({ page: second.page, name: 'two-tabs', peerId: retryPeerId })
 })
 
 void test('a room link with a trailing slash joins the same room', async () => {
   const page = await newPage()
-  const idResponse = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === '/peerjs/id'
-  )
+  const peerId = await fixPageId(page)
   // One final literal slash is link formatting, not part of the name
   await page.goto('/room/trailing-slash-link/')
-  const peerId = await (await idResponse).text()
   await page.locator('#call:enabled').waitFor()
   const from = ready(server, 'server').output().length
   await page.click('#call')

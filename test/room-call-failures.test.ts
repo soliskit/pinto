@@ -37,9 +37,7 @@ for (const kind of ['video', 'audio']) {
         if (!sender) throw Error('missing video sender')
         sender.replaceTrack = () =>
           Promise.reject(Error('injected replacement failure'))
-        function assertCall(
-          value: unknown
-        ): asserts value is import('peerjs').MediaConnection {
+        function assertCall(value: unknown): asserts value is TestCall {
           if (!value) throw Error('missing outgoing call')
         }
       },
@@ -67,16 +65,16 @@ void test('call loss warns, recovery clears only that warning, and Leave is quie
   await join(a)
   await join(b)
   await eventually(status(a.page), '2nd in the room')
-  await a.page.evaluate(() =>
+  await a.page.evaluate(() => {
     window.outgoingConns[0].emit('iceStateChanged', 'disconnected')
-  )
+  })
   await eventually(
     async () => (await controls(a.page)).error,
     'Call connection: A call was interrupted. Waiting for its connection to recover.'
   )
-  await a.page.evaluate(() =>
+  await a.page.evaluate(() => {
     window.outgoingConns[0].emit('iceStateChanged', 'connected')
-  )
+  })
   await eventually(async () => (await controls(a.page)).error, null)
   await a.page.click('#call')
   assert.equal((await controls(a.page)).error, null)
@@ -99,32 +97,6 @@ void test('a terminal call failure is shown and the call removed', async () => {
     'Call connection: A call connection failed. The call ended.'
   )
   await eventually(status(a.page), '1st in the room')
-})
-
-void test('pairing recovery keeps an unrelated media error visible', async () => {
-  const a = await openRoom('pairing-warning-with-media')
-  await join(a)
-  await a.page.evaluate(() => {
-    navigator.mediaDevices.getUserMedia = () =>
-      Promise.reject(Error('injected capture failure'))
-  })
-  await a.page.click('#camera')
-  await eventually(
-    async () => (await controls(a.page)).error,
-    "Camera and microphone: Pinto can't reach your camera or microphone: injected capture failure"
-  )
-  await a.page.evaluate(() => {
-    window.recorded.peerSockets[0].close()
-  })
-  await a.page.waitForFunction(
-    () =>
-      window.recorded.peerSockets.length === 2 &&
-      window.recorded.peerSockets[1].readyState === WebSocket.OPEN
-  )
-  await eventually(
-    async () => (await controls(a.page)).error,
-    "Camera and microphone: Pinto can't reach your camera or microphone: injected capture failure"
-  )
 })
 
 /** Failure-only evidence; never change an assertion or wait for capture. */
@@ -163,17 +135,6 @@ async function withCallFailureDiagnostics(
             }),
             room.page
               .evaluate(() => ({
-                sockets: window.recorded.peerSockets
-                  .slice(-10)
-                  .map((socket) => socket.readyState),
-                messageTypes: window.recorded.peerMessages
-                  .slice(-10)
-                  .map((message) => {
-                    const parsed = JSON.parse(message) as { type?: unknown }
-                    return typeof parsed.type === 'string'
-                      ? parsed.type
-                      : 'unknown'
-                  }),
                 calls: ((window as Partial<Window>).outgoingConns ?? [])
                   .slice(-10)
                   .map((call) => {
@@ -308,54 +269,6 @@ void test('losing a remote room transport warns and preserves an unrelated call'
           window.outgoingConns.find((each) => each.peer === id)?.connectionId,
         b.peerId
       )
-    phase('probe: recorder close path')
-    // Isolated deterministic self-check of the close capture: a scratch
-    // connection-shaped object (no live call touched) gets the recorder's
-    // own close listener, then a REAL close event is dispatched the way
-    // super.emit dispatches it - through the first prototype holding emit,
-    // which the instance emit shadow cannot see. The record must gain it.
-    const probed = await a.page.evaluate(() => {
-      const w = window as unknown as {
-        outgoingConns: {
-          connectionId: string
-          on: (event: 'close', fn: () => void) => unknown
-        }[]
-        recordCallTimelineClose: (
-          conn: (typeof w.outgoingConns)[number]
-        ) => void
-      }
-      const real = w.outgoingConns[0]
-      const scratch = Object.create(Object.getPrototypeOf(real) as object) as {
-        connectionId: string
-        _events: Record<string, unknown>
-        _eventsCount: number
-      }
-      scratch.connectionId = 'recorder-probe-conn'
-      scratch._events = Object.create(null) as Record<string, unknown>
-      scratch._eventsCount = 0
-      w.recordCallTimelineClose(
-        scratch as unknown as (typeof w.outgoingConns)[number]
-      )
-      let holder: object | null = real
-      let bypassEmit: ((event: string) => unknown) | undefined
-      while (
-        (holder = Object.getPrototypeOf(holder) as object | null) !== null
-      ) {
-        if (Object.hasOwn(holder, 'emit')) {
-          bypassEmit = (holder as { emit: (event: string) => unknown }).emit
-          break
-        }
-      }
-      bypassEmit?.call(scratch, 'close')
-      return scratch.connectionId
-    })
-    await eventually(
-      async () =>
-        (await timeline()).some(
-          (entry) => entry.event === 'close' && entry.conn === probed
-        ),
-      true
-    )
     phase('offline: emulate')
     const cdp = await b.page.context().newCDPSession(b.page)
     await cdp.send('Network.enable')
@@ -366,6 +279,14 @@ void test('losing a remote room transport warns and preserves an unrelated call'
       uploadThroughput: 0
     })
     phase('offline: emulated')
+    // Drop b's room socket at the transport, as a lost network does
+    await b.page.evaluate(async () => {
+      const pairing = '/room-pairing.js'
+      const { socket } = (await import(pairing)) as {
+        socket: { io: { engine: { close: () => void } } }
+      }
+      socket.io.engine.close()
+    })
     // b's call was placed when b joined: its connectionId is already fixed
     phase('id: lost member connection')
     const lostId = await bConnectionId()
@@ -556,9 +477,9 @@ for (const leave of ['local', 'remote']) {
       async () => (await controls(a.page)).error,
       "Camera and microphone: Pinto can't reach your camera or microphone: unrelated camera failure"
     )
-    await a.page.evaluate(() =>
+    await a.page.evaluate(() => {
       window.outgoingConns[0].emit('iceStateChanged', 'disconnected')
-    )
+    })
     await a.page.waitForFunction(() =>
       document
         .querySelector('#error')
@@ -572,9 +493,9 @@ for (const leave of ['local', 'remote']) {
     const rejoining = leave === 'local' ? a : b
     await join(rejoining)
     await eventually(status(a.page), '2nd in the room')
-    await a.page.evaluate(() =>
+    await a.page.evaluate(() => {
       window.outgoingConns[0].emit('iceStateChanged', 'connected')
-    )
+    })
     assert.equal(
       (await controls(a.page)).error,
       "Camera and microphone: Pinto can't reach your camera or microphone: unrelated camera failure"

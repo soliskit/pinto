@@ -1,7 +1,7 @@
 /**
  * Runs inside a user+network namespace: serves the app over HTTPS on the
  * default port (a self-signed TLS terminator in front of the app on port 80),
- * opens a room page and checks the PeerJS connection uses wss with no explicit
+ * opens a room page and checks the room connection uses wss with no explicit
  * port, exercising the secure arm of the location.port fallback.
  * Prints FALLBACK-443-WSS <url> on success.
  */
@@ -112,9 +112,9 @@ const browser = await chromium.launch({
 })
 const page = await browser.newPage()
 /** @type {string[]} */
-const peerSockets = []
+const roomSockets = []
 page.on('websocket', (ws) => {
-  if (ws.url().includes('/peerjs')) peerSockets.push(ws.url())
+  if (ws.url().includes('/socket.io/')) roomSockets.push(ws.url())
 })
 await page.goto('https://127.0.0.1/room/default-port-https-check', {
   timeout: 15_000
@@ -127,15 +127,15 @@ if (pageUrl !== 'https://127.0.0.1') {
   await finish(1)
 }
 const wsDeadline = Date.now() + 15_000
-while (peerSockets.length === 0) {
+while (roomSockets.length === 0) {
   if (Date.now() > wsDeadline) {
-    console.log('no PeerJS websocket was attempted')
+    console.log('no room websocket was attempted')
     await finish(1)
   }
   await sleep(100)
 }
-const url = new URL(peerSockets[0])
-console.log('FALLBACK-443-WSS', peerSockets[0])
+const url = new URL(roomSockets[0])
+console.log('FALLBACK-443-WSS', roomSockets[0])
 await browser.close()
 if (process.env.PINTO_MEASURE !== '1') app.kill('SIGKILL')
 await finish(url.protocol === 'wss:' && url.port === '' ? 0 : 1)

@@ -1,5 +1,6 @@
 // Room page checks once joined: calls, Leave and Join, and capture grants.
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, test } from 'node:test'
 import { type JSHandle } from 'playwright'
@@ -8,6 +9,7 @@ import { eventually, startServer } from './helpers.ts'
 import {
   allTrackStates,
   attendees,
+  closedCalls,
   audioStates,
   beforeJoining,
   controls,
@@ -73,11 +75,11 @@ void describe('in a call', () => {
     // A copied link can carry one final slash; openRoom cannot navigate
     // to one (it encodes the whole name), so this test navigates directly
     const page = await newPage()
-    const idResponse = page.waitForResponse(
-      (response) => new URL(response.url()).pathname === '/peerjs/id'
-    )
+    const peerId = randomUUID()
+    await page.addInitScript((id) => {
+      crypto.randomUUID = () => id
+    }, peerId)
     await page.goto('/room/garden/')
-    const peerId = await (await idResponse).text()
     await page.locator('#call:enabled').waitFor()
 
     // The final slash is link formatting, not part of the name
@@ -242,7 +244,7 @@ void describe('in a call', () => {
     }
   })
 
-  void test('a failed call connection logs the PeerJS error', async () => {
+  void test('a failed call connection logs the call error', async () => {
     const a = await openRoom('call-error')
     const b = await openRoom('call-error')
     await join(a)
@@ -268,14 +270,14 @@ void describe('in a call', () => {
     })
 
     // Simulate the browser reporting the one live call's transport as
-    // failed, so the real PeerJS listener produces the error
+    // failed, so the page's own listener produces the error
     const driven = await a.page.evaluate(() => {
       const connections = window.recorded.peerConnections
       if (connections.length !== 1)
         return `expected one managed connection, found ${String(connections.length)}`
       const [pc] = connections
       if (typeof pc.oniceconnectionstatechange !== 'function')
-        return 'the PeerJS ICE listener is not registered'
+        return 'the ICE listener is not registered'
       if (
         pc.iceConnectionState !== 'connected' &&
         pc.iceConnectionState !== 'completed'
@@ -290,7 +292,7 @@ void describe('in a call', () => {
     })
     assert.equal(driven, 'ok')
 
-    // PeerJS itself constructs the error, naming the peer it lost
+    // The call constructs the error, naming the peer it lost
     const wanted = {
       type: 'negotiation-failed',
       message: `Negotiation of connection to ${b.peerId} failed.`
@@ -306,7 +308,7 @@ void describe('in a call', () => {
       wanted
     )
 
-    // PeerJS then closes the call, and the page drops the peer's video
+    // The call then closes itself, and the page drops the peer's video
     await eventually(attendees(a.page), [])
   })
 
@@ -344,7 +346,7 @@ void describe('in a call', () => {
       'Call connection: A call was interrupted. Waiting for its connection to recover.'
     )
     await eventually(status(a.page), '2nd in the room')
-    // The browser declaring the call dead drives the locked library's
+    // The browser declaring the call dead drives the call's
     // failed path, which emits negotiation-failed and closes; the app
     // ends the call visibly
     await a.page.evaluate(() => {
@@ -379,26 +381,24 @@ void describe('in a call', () => {
   void test('calls are turned down until you join', async () => {
     const room = await openRoom('quiet')
     const caller = await openCaller()
-    const offered = () =>
-      room.page.evaluate(() =>
-        window.recorded.peerMessages.some(
-          (message) =>
-            (JSON.parse(message) as { type?: string }).type === 'OFFER'
-        )
-      )
+    await caller.join('quiet')
 
-    // room.js handles the offer as it arrives, so it has turned it down by
-    // the time the test sees it
+    // The server passes call messages only to members of the room, so a
+    // page that has not joined never hears of the call
+    const from = ready(server, 'server').output().length
     await caller.call(room.peerId)
-    await eventually(offered, true)
-    const connections = () =>
-      room.page.evaluate(() => window.recorded.peerConnections.length)
-    assert.equal(await connections(), 0)
+    await ready(server, 'server').waitForOutput(
+      'signal refused: not between room members',
+      from
+    )
+    assert.equal(
+      await room.page.evaluate(() => window.recorded.peerConnections.length),
+      0
+    )
     assert.deepEqual(await attendees(room.page)(), [])
 
-    // Once the caller joins too, its call is answered
+    // Once the page joins, the caller's call is answered
     await join(room)
-    await caller.join('quiet')
     await caller.call(room.peerId)
     await eventually(caller.answered, 1)
     await eventually(status(room.page), '2nd in the room')
@@ -521,38 +521,29 @@ void describe('in a call', () => {
   })
 
   void test('a call that beats the roster answer waits for it, then is answered', async () => {
-    const room = await openRoom('early-call', heldJoinAnswer)
+    const room = await openRoom('early-call', [heldJoinAnswer, recordRoomCalls])
     const caller = await openCaller()
     await caller.join('early-call')
-    // Call the moment the server says someone joined, and record closes
+    const callerId = await caller.page.evaluate(() => window.caller.id)
+    // Call the moment the server says someone joined
     await caller.page.evaluate(() => {
       const callerSocket = window.caller.socket
       if (!callerSocket)
         throw new Error('caller socket missing before user-connected')
       callerSocket.on('user-connected', (peerId: string) => {
-        const call = window.caller.peer.call(peerId, window.caller.stream)
-        // Fires once for each track
-        call.on('stream', () => window.caller.answered.add(call.connectionId))
-        call.on('close', () => window.caller.closed.add(call.connectionId))
+        window.caller.call(peerId)
       })
     })
 
     await room.page.click('#call') // Join; the page's roster answer is held
 
     // The offer arrives while the roster answer is held. An incoming call
-    // has no connection until it is answered (peerjs.js: answer() starts
-    // it), so no connection and no answer here. PeerJS close() on an
-    // unanswered incoming call emits nothing (its `if (!this.open) return`
-    // guard), so an empty close set is expected queued OR refused; only the
-    // answer after release proves the call was queued, not refused.
+    // has no connection until it is answered, so no connection and no
+    // answer here; only the answer after release proves the call was
+    // queued, not refused.
     await eventually(
       () =>
-        room.page.evaluate(() =>
-          window.recorded.peerMessages.some(
-            (message) =>
-              (JSON.parse(message) as { type?: string }).type === 'OFFER'
-          )
-        ),
+        room.page.evaluate((id) => window.incomingCalls.includes(id), callerId),
       true
     )
     assert.equal(
@@ -560,7 +551,7 @@ void describe('in a call', () => {
       0
     )
     assert.equal(await caller.answered(), 0)
-    assert.equal(await caller.page.evaluate(() => window.caller.closed.size), 0)
+    assert.deepEqual(await closedCalls(room.page), [])
 
     // The roster answer lands: the queued call is decided and answered
     await room.page.waitForFunction(() => window.heldJoinAnswers.length === 1)

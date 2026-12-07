@@ -6,10 +6,7 @@ import { after, before, describe, test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { io, type Socket } from 'socket.io-client'
-import WebSocket from 'ws'
 import { eventually, freePort, startServer, type Server } from './helpers.ts'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 void describe('with the default settings', () => {
   let server: Server
@@ -59,15 +56,6 @@ void describe('with the default settings', () => {
         assert.equal(response.status, 200, path)
         assert.match(response.headers.get('content-type') ?? '', type, path)
       }
-    })
-
-    void test('serves the PeerJS browser client from node_modules', async () => {
-      const response = await get('/vendor/peerjs.min.js')
-      assert.equal(response.status, 200)
-      const file = fileURLToPath(
-        import.meta.resolve('peerjs/dist/peerjs.min.js')
-      )
-      assert.equal(await response.text(), await readFile(file, 'utf8'))
     })
 
     void test('serves the Socket.IO browser client', async () => {
@@ -219,52 +207,6 @@ void describe('with the default settings', () => {
     }
   })
 
-  void describe('PeerJS', () => {
-    void test('/peerjs/id gives a new UUID each time', async () => {
-      const first = await (await get('/peerjs/id')).text()
-      const second = await (await get('/peerjs/id')).text()
-      assert.match(first, UUID)
-      assert.match(second, UUID)
-      assert.notEqual(first, second)
-    })
-
-    void test('the peer-list addresses answer 401 without the key', async () => {
-      for (const path of ['/pinto/peers', '/peerjs/peers']) {
-        assert.equal((await get(path)).status, 401, path)
-      }
-    })
-
-    void test('accepts WebSocket clients with the key and logs them', async () => {
-      const id = await (await get('/peerjs/id')).text()
-      const peer = openPeerSocket(`key=peerjs&id=${id}&token=t`)
-      assert.deepEqual(await nextMessage(peer), { type: 'OPEN' })
-      await server.waitForOutput(`PeerClient connected: ${id}`)
-
-      peer.close()
-      await server.waitForOutput(`PeerClient disconnected: ${id}`)
-    })
-
-    void test('rejects WebSocket clients with another key', async () => {
-      const peer = openPeerSocket('key=wrong&id=someone&token=t')
-      assert.deepEqual(await nextMessage(peer), {
-        type: 'ERROR',
-        payload: { msg: 'Invalid key provided' }
-      })
-      peer.close()
-    })
-
-    void test('survives a message that is not JSON and logs only its type', async () => {
-      const id = await (await get('/peerjs/id')).text()
-      const peer = openPeerSocket(`key=peerjs&id=${id}&token=t`)
-      assert.deepEqual(await nextMessage(peer), { type: 'OPEN' })
-      peer.send('visitor text, not JSON')
-      await server.waitForOutput('PeerServer error: SyntaxError')
-      assert.ok(!server.output().includes('visitor text'))
-      assert.equal((await get('/config')).status, 200)
-      peer.close()
-    })
-  })
-
   void describe('Socket.IO', () => {
     const sockets: Socket[] = []
     after(() => {
@@ -272,8 +214,7 @@ void describe('with the default settings', () => {
     })
 
     /**
-     * Connects over WebSocket only, which used to fail while PeerJS answered
-     * every upgrade request. Records the room events it receives.
+     * Connects over WebSocket only. Records the room events it receives.
      */
     async function connect() {
       const socket = io(server.url, {
@@ -597,6 +538,170 @@ void describe('with the default settings', () => {
       assert.deepEqual(a.events.connected, ['peer-race', 'peer-late'])
     })
 
+    /** Everything `socket` receives as call setup messages, in order */
+    function signalsOf(socket: Socket) {
+      const received: unknown[][] = []
+      socket.on('signal', (...args: unknown[]) => received.push(args))
+      return received
+    }
+
+    void test('a member sends call setup messages to another member of the room', async () => {
+      const [a, b] = await Promise.all(Array.from({ length: 2 }, connect))
+      await join(a.socket, 'calls', 'caller-a')
+      await join(b.socket, 'calls', 'caller-b')
+      const atA = signalsOf(a.socket)
+      const atB = signalsOf(b.socket)
+
+      const candidate = { candidate: 'candidate:1 1 udp 1 10.0.0.1 9 typ host' }
+      a.socket.emit('signal', 'caller-a', 'caller-b', {
+        type: 'offer',
+        connectionId: 'mc_one',
+        sdp: 'v=0 offer'
+      })
+      b.socket.emit('signal', 'caller-b', 'caller-a', {
+        type: 'answer',
+        connectionId: 'mc_one',
+        sdp: 'v=0 answer'
+      })
+      a.socket.emit('signal', 'caller-a', 'caller-b', {
+        type: 'candidate',
+        connectionId: 'mc_one',
+        candidate
+      })
+      await eventually(() => Promise.resolve([atA.length, atB.length]), [1, 2])
+      assert.deepEqual(atB, [
+        [
+          'caller-a',
+          { type: 'offer', connectionId: 'mc_one', sdp: 'v=0 offer' }
+        ],
+        ['caller-a', { type: 'candidate', connectionId: 'mc_one', candidate }]
+      ])
+      assert.deepEqual(atA, [
+        [
+          'caller-b',
+          { type: 'answer', connectionId: 'mc_one', sdp: 'v=0 answer' }
+        ]
+      ])
+    })
+
+    void test('only the fields of a call setup message are passed on', async () => {
+      const [a, b] = await Promise.all(Array.from({ length: 2 }, connect))
+      await join(a.socket, 'calls-fields', 'fields-a')
+      await join(b.socket, 'calls-fields', 'fields-b')
+      const atB = signalsOf(b.socket)
+      a.socket.emit('signal', 'fields-a', 'fields-b', {
+        type: 'offer',
+        connectionId: 'mc_fields',
+        sdp: 'v=0',
+        candidate: { candidate: 'ignored for an offer' },
+        extra: 'not passed on'
+      })
+      a.socket.emit('signal', 'fields-a', 'fields-b', {
+        type: 'candidate',
+        connectionId: 'mc_fields',
+        candidate: { candidate: 'kept' },
+        sdp: 'ignored for a candidate',
+        extra: 'not passed on'
+      })
+      await eventually(() => Promise.resolve(atB.length), 2)
+      assert.deepEqual(atB, [
+        ['fields-a', { type: 'offer', connectionId: 'mc_fields', sdp: 'v=0' }],
+        [
+          'fields-a',
+          {
+            type: 'candidate',
+            connectionId: 'mc_fields',
+            candidate: { candidate: 'kept' }
+          }
+        ]
+      ])
+    })
+
+    void test('call setup messages go only between members of one room, from the id their sender joined with', async () => {
+      const [a, b, c, outsider] = await Promise.all(
+        Array.from({ length: 4 }, connect)
+      )
+      await join(a.socket, 'calls-room', 'room-a')
+      await join(b.socket, 'calls-room', 'room-b')
+      await join(c.socket, 'calls-other', 'room-c')
+      const atB = signalsOf(b.socket)
+      const atC = signalsOf(c.socket)
+      const offer = { type: 'offer', connectionId: 'mc_x', sdp: 'v=0' }
+      const mark = {
+        type: 'offer',
+        connectionId: 'mc_mark',
+        sdp: 'v=0 marker'
+      }
+      const from = server.output().length
+      // Another room's member, a connection that never joined, a sender
+      // id this connection did not join with, and an id nobody holds
+      a.socket.emit('signal', 'room-a', 'room-c', offer)
+      outsider.socket.emit('signal', 'room-a', 'room-b', offer)
+      outsider.socket.emit('signal', 'outsider', 'room-b', offer)
+      c.socket.emit('signal', 'room-a', 'room-b', offer)
+      a.socket.emit('signal', 'room-a', 'nobody', offer)
+      // Each socket's events arrive in order: once the marker is here, the
+      // refused messages before it would already have been
+      a.socket.emit('signal', 'room-a', 'room-b', mark)
+      await eventually(() => Promise.resolve(atB.length), 1)
+      assert.deepEqual(atB, [['room-a', mark]])
+      assert.deepEqual(atC, [])
+      await server.waitForOutput(
+        'signal refused: not between room members',
+        from
+      )
+      const refused = server
+        .output()
+        .slice(from)
+        .split('\n')
+        .filter((line) => line.includes('signal refused: not between'))
+      assert.equal(refused.length, 5)
+    })
+
+    void test('a call setup message that is not well formed is refused and logged without its content', async () => {
+      const [a, b] = await Promise.all(Array.from({ length: 2 }, connect))
+      await join(a.socket, 'calls-bad', 'bad-a')
+      await join(b.socket, 'calls-bad', 'bad-b')
+      const atB = signalsOf(b.socket)
+      const good = { type: 'offer', connectionId: 'mc_good', sdp: 'v=0' }
+      const bad: unknown[][] = [
+        [7, 'bad-b', good],
+        ['bad-a', 7, good],
+        ['bad-a', 'bad-b', null],
+        ['bad-a', 'bad-b', 'offer'],
+        ['bad-a', 'bad-b', { ...good, connectionId: 7 }],
+        ['bad-a', 'bad-b', { ...good, connectionId: '' }],
+        ['bad-a', 'bad-b', { ...good, connectionId: 'has space' }],
+        ['bad-a', 'bad-b', { ...good, connectionId: 'x'.repeat(65) }],
+        ['bad-a', 'bad-b', { ...good, type: 'hangup' }],
+        ['bad-a', 'bad-b', { ...good, sdp: 7 }],
+        ['bad-a', 'bad-b', { ...good, type: 'answer', sdp: undefined }],
+        [
+          'bad-a',
+          'bad-b',
+          { type: 'candidate', connectionId: 'mc_good', candidate: 'text' }
+        ],
+        [
+          'bad-a',
+          'bad-b',
+          { type: 'candidate', connectionId: 'mc_good', candidate: null }
+        ],
+        ['bad-a', 'bad-b', { ...good, sdp: 'x'.repeat(64 * 1024) }]
+      ]
+      const from = server.output().length
+      for (const args of bad) a.socket.emit('signal', ...args)
+      a.socket.emit('signal', 'bad-a', 'bad-b', good)
+      await eventually(() => Promise.resolve(atB.length), 1)
+      assert.deepEqual(atB, [['bad-a', good]])
+      const output = server.output().slice(from)
+      assert.equal(output.split('signal needs a sender').length - 1, 2)
+      assert.equal(
+        output.split('signal refused: not a call setup').length - 1,
+        12
+      )
+      assert.ok(!output.includes('has space'))
+    })
+
     void test('disconnecting removes every id the connection claimed', async () => {
       const [a, b, c] = await Promise.all(Array.from({ length: 3 }, connect))
       await join(a.socket, 'multi', 'peer-a')
@@ -617,38 +722,7 @@ void describe('with the default settings', () => {
       assert.deepEqual(a.events.connected, ['peer-b', 'peer-c1', 'peer-c2'])
     })
   })
-
-  function openPeerSocket(query: string) {
-    return new WebSocket(`${server.url.replace('http', 'ws')}/peerjs?${query}`)
-  }
 })
-
-void test('legacy KEY cannot change the default PeerJS connection key', async () => {
-  const server = await startServer({ KEY: 'secret' })
-  try {
-    const config = (await (await fetch(`${server.url}/config`)).json()) as {
-      key?: unknown
-    }
-    assert.equal(config.key, undefined)
-
-    const id = await (await fetch(`${server.url}/peerjs/id`)).text()
-    assert.match(id, UUID)
-
-    const url = `${server.url.replace('http', 'ws')}/peerjs?key=peerjs&id=${id}&token=t`
-    const peer = new WebSocket(url)
-    assert.deepEqual(await nextMessage(peer), { type: 'OPEN' })
-    peer.close()
-  } finally {
-    await server.stop()
-  }
-})
-
-async function nextMessage(socket: WebSocket) {
-  const [data] = (await once(socket, 'message', {
-    signal: AbortSignal.timeout(5_000)
-  })) as [Buffer | string]
-  return JSON.parse(String(data)) as unknown
-}
 
 void describe('with a partial Twilio configuration', () => {
   const root = fileURLToPath(new URL('..', import.meta.url))

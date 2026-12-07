@@ -7,28 +7,43 @@ import {
   roomPeers,
   state
 } from './room-state.js'
-import { peer } from './room-pairing.js'
+import { Call } from './room-call.js'
+import { randomId, selfId, socket } from './room-pairing.js'
+import { config, PENDING_CALL_TIMEOUT_MS } from './room-config.js'
 import { clearError, showError } from './room-errors.js'
-import { outgoing } from './room-media.js'
-import { PENDING_CALL_TIMEOUT_MS } from './room-config.js'
+import { errorReason, outgoing } from './room-media.js'
 import { attendees } from './room-elements.js'
 import { render } from './room-render.js'
-import {
-  RETENTION_LIMITS,
-  adoptCallStash,
-  drainAndForget,
-  drainLibraryStore,
-  isRetentionBroken,
-  refuseCallUnderPressure,
-  retentionFailClosed,
-  retentionLedger,
-  retentionTotals,
-  retireCallFully,
-  takeOwnedStashOnce
-} from './room-retention.js'
 
-/** @typedef {import('./room-state.js').MediaConnection} MediaConnection */
-/** @typedef {import('./room-retention.js').SignalingMessage} SignalingMessage */
+/** @typedef {import('./room-call.js').Signal} Signal */
+
+// Offers that arrive before the roster answer wait for it; this many wait at most
+const MAX_EARLY_CALLS = 40
+
+/**
+ * Places a call to a member. Nothing is placed when the browser cannot
+ * start the connection.
+ * @param {string} peerId
+ * @returns {Call | undefined}
+ */
+export function startCall(peerId) {
+  const call = new Call({
+    peer: peerId,
+    connectionId: `mc_${randomId()}`,
+    iceServers: config.iceServers,
+    send: (signal) => {
+      socket.emit('signal', selfId, peerId, signal)
+    }
+  })
+  try {
+    call.start(outgoing)
+  } catch (error) {
+    console.error(error)
+    call.close()
+    return undefined
+  }
+  return call
+}
 
 /**
  * Adds a call and starts its pending timeout: a call that never reaches a
@@ -37,7 +52,7 @@ import {
  * attempt itself never retries, so there is no redial loop. Calls this page
  * answered never retry - the caller owns retrying, so both sides cannot
  * redial into each other.
- * @param {MediaConnection} call
+ * @param {Call} call
  * @param {{ retry?: boolean }} [options]
  */
 export function addCall(call, { retry = false } = {}) {
@@ -52,11 +67,7 @@ export function addCall(call, { retry = false } = {}) {
     if (entry?.call !== call) return
     const peerId = call.peer
     const attempt =
-      entry.retry &&
-      state.joined &&
-      !state.retentionBroken &&
-      !peer.disconnected &&
-      roomPeers.has(peerId)
+      entry.retry && state.joined && socket.connected && roomPeers.has(peerId)
     // One entry per member: a retry's own timeout replaces the first notice
     showError(
       'Call connection',
@@ -67,7 +78,7 @@ export function addCall(call, { retry = false } = {}) {
     )
     removeCall(peerId)
     if (!attempt) return
-    const fresh = peer.call(peerId, outgoing)
+    const fresh = startCall(peerId)
     if (fresh) {
       addCall(fresh, { retry: false })
     } else {
@@ -78,7 +89,7 @@ export function addCall(call, { retry = false } = {}) {
     }
   }, PENDING_CALL_TIMEOUT_MS)
   calls.set(call.peer, { call, video, timer, retry })
-  call.on('stream', (stream) => {
+  call.on('stream', (/** @type {MediaStream} */ stream) => {
     // Established: the pending timeout and its notice are retired
     clearTimeout(timer)
     clearError(`pending:${call.peer}`)
@@ -105,7 +116,7 @@ export function addCall(call, { retry = false } = {}) {
     }
     removeCall(call.peer)
   })
-  call.on('iceStateChanged', (state) => {
+  call.on('iceStateChanged', (/** @type {string} */ state) => {
     if (calls.get(call.peer)?.call !== call) return
     if (state === 'connected' || state === 'completed') {
       clearTimeout(timer)
@@ -119,7 +130,7 @@ export function addCall(call, { retry = false } = {}) {
       )
     }
   })
-  call.on('error', (error) => {
+  call.on('error', (/** @type {{ type?: string }} */ error) => {
     console.error(error)
     if (calls.get(call.peer)?.call !== call) return
     if (error.type !== 'negotiation-failed') return
@@ -140,127 +151,115 @@ export function removeCall(peerId) {
   calls.delete(peerId)
   clearError(`${entry.call.connectionId}:waiting`)
   entry.call.close()
-  // The wrapper retires its references: the held OFFER charge goes with
-  // them, and the drain runs before the accounting is removed
-  drainAndForget(entry.call.connectionId)
   entry.video.remove()
   render()
 }
 
+/**
+ * Closes a call that was never added, or is leaving the early list.
+ * @param {Call} call
+ */
+export function retireCall(call) {
+  const earlyIndex = earlyCalls.indexOf(call)
+  if (earlyIndex >= 0) earlyCalls.splice(earlyIndex, 1)
+  try {
+    call.close()
+  } catch (error) {
+    console.error(error)
+  }
+}
+
 /** Answers a call from a room member and closes any other */
-export function answerIfMember(/** @type {MediaConnection} */ call) {
+export function answerIfMember(/** @type {Call} */ call) {
   if (!roomPeers.has(call.peer)) {
-    retireCallFully(call)
-    return
-  }
-  // The library silently retires a waiting call when a duplicate offer
-  // arrives for its connection id; never answer a call it no longer
-  // tracks - answering one throws and abandons the calls behind it. The
-  // replacement call owns the ledger entry now; release only if it does not
-  if (peer.getConnection(call.peer, call.connectionId) !== call) {
-    const entry = retentionLedger.get(call.connectionId)
-    if (entry?.pendingCall === call) drainAndForget(call.connectionId)
-    return
-  }
-  if (state.retentionBroken) {
-    retireCallFully(call)
-    return
-  }
-  const entry = retentionLedger.get(call.connectionId)
-  if (!entry) {
-    retentionFailClosed(
-      Error('answering a call with no retention ledger entry')
-    )
-    retireCallFully(call)
-    return
-  }
-  // Extract post-OFFER retention before answering: the library's own
-  // answer() replay would deliver it without the sender check
-  const retained = drainLibraryStore(call.connectionId)
-  const stash = takeOwnedStashOnce(entry, call)
-  entry.pendingCall = null
-  entry.offerLive = true
-  const totals = retentionTotals()
-  if (
-    totals.liveOffers > RETENTION_LIMITS.liveOffers ||
-    totals.liveOfferBytes > RETENTION_LIMITS.liveOfferAggregateBytes
-  ) {
-    refuseCallUnderPressure(
-      call,
-      'A call was refused because too many calls are already held.'
-    )
+    retireCall(call)
     return
   }
   call.answer(outgoing)
-  // Source-filtered replay in arrival order: the stash, then what the
-  // library retained after the offer. Both are already drained, so this
-  // is the only delivery and it happens exactly once
-  for (const message of [...stash, ...retained]) {
-    if (message.src === call.peer) {
-      // The messages came from the library's own store: its server-message
-      // shape is what answer() itself would have replayed (the type is not
-      // exported, so the cast goes through the call)
-      const replayable =
-        /** @type {{ handleMessage: (m: SignalingMessage) => void }} */ (
-          /** @type {unknown} */ (call)
-        )
-      replayable.handleMessage(message)
-    }
-  }
   addCall(call)
 }
 
-peer.on('call', (call) => {
-  if (state.retentionBroken) {
-    retireCallFully(call)
-    return
-  }
-  // Pre-OFFER messages are extracted before the library's own replay can
-  // deliver them without a sender check; they wait for the answer
-  adoptCallStash(call)
-  // A collision or stash overflow above refused this call already
-  if (
-    isRetentionBroken() ||
-    peer.getConnection(call.peer, call.connectionId) !== call
-  ) {
-    return
-  }
-  if (!state.joined) {
-    retireCallFully(call)
-    return
-  }
-  // A duplicate offer for a waiting call's connection id silently retires
-  // that call in the library; stop tracking what it retired. The
-  // replacement call owns the ledger entry now; release only if it does not
-  for (let index = earlyCalls.length - 1; index >= 0; index--) {
-    const waiting = earlyCalls[index]
-    if (peer.getConnection(waiting.peer, waiting.connectionId) !== waiting) {
-      earlyCalls.splice(index, 1)
-      const entry = retentionLedger.get(waiting.connectionId)
-      if (entry?.pendingCall === waiting) drainAndForget(waiting.connectionId)
-    }
-  }
+/**
+ * The incoming call with this id: one already answered, or one still
+ * waiting for the roster.
+ * @param {string} peerId
+ * @param {string} connectionId
+ */
+function findCall(peerId, connectionId) {
+  const answered = calls.get(peerId)?.call
+  if (answered?.connectionId === connectionId) return answered
+  return earlyCalls.find(
+    (waiting) =>
+      waiting.peer === peerId && waiting.connectionId === connectionId
+  )
+}
+
+/**
+ * @param {string} peerId
+ * @param {string} connectionId
+ * @param {string} sdp
+ */
+function receiveOffer(peerId, connectionId, sdp) {
+  // A page outside the room takes no calls
+  if (!state.joined) return
+  // A repeated offer for a call already here changes nothing
+  if (findCall(peerId, connectionId)) return
+  const call = new Call({
+    peer: peerId,
+    connectionId,
+    iceServers: config.iceServers,
+    send: (signal) => {
+      socket.emit('signal', selfId, peerId, signal)
+    },
+    offer: sdp
+  })
   // Members can hear about us and call before our roster answer arrives;
   // those calls wait for it instead of being refused by mistake
   if (!state.rosterLoaded) {
+    if (earlyCalls.length >= MAX_EARLY_CALLS) {
+      showError(
+        'Connection problem',
+        'A call was refused because too many calls are still waiting.'
+      )
+      return
+    }
     earlyCalls.push(call)
     return
   }
-  answerIfMember(call)
-})
+  try {
+    answerIfMember(call)
+  } catch (error) {
+    showError(
+      'Connection problem',
+      `A call could not be answered: ${errorReason(error)}`
+    )
+    retireCall(call)
+  }
+}
 
-peer.on(
-  'connection',
-  (/** @type {import('peerjs').DataConnection} */ connection) => {
-    // The app never opens data connections: refuse the unsolicited inbound
-    // path and drain anything stored under the connection ID. This runs
-    // inside the library's own dispatch, before its replay, so the drain
-    // leaves nothing for the closed connection to receive
-    drainAndForget(connection.connectionId)
-    try {
-      connection.close()
-    } catch (error) {
-      console.error(error)
+// The server passes these between members of one room and names the
+// sender itself, so the sender id is the member's, never a claim
+socket.on(
+  'signal',
+  (/** @type {unknown} */ from, /** @type {unknown} */ message) => {
+    if (typeof from !== 'string' || typeof message !== 'object' || !message)
+      return
+    const { type, connectionId, sdp, candidate } =
+      /** @type {Record<string, unknown>} */ (message)
+    if (typeof connectionId !== 'string') return
+    if (type === 'offer' && typeof sdp === 'string') {
+      receiveOffer(from, connectionId, sdp)
+    } else if (type === 'answer' && typeof sdp === 'string') {
+      const call = calls.get(from)?.call
+      if (call?.connectionId === connectionId) call.handleAnswer(sdp)
+    } else if (
+      type === 'candidate' &&
+      typeof candidate === 'object' &&
+      candidate
+    ) {
+      findCall(from, connectionId)?.addCandidate(
+        /** @type {RTCIceCandidateInit} */ (candidate)
+      )
     }
   }
 )

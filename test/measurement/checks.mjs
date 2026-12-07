@@ -32,11 +32,7 @@ export function checkLockfile() {
   const problems = []
   for (const entry of packages ? Object.entries(packages) : []) {
     const path = entry[0]
-    if (
-      !path.includes('node_modules/peerjs') &&
-      !path.includes('node_modules/socket.io')
-    )
-      continue
+    if (!path.includes('node_modules/socket.io')) continue
     const resolved = fieldOf(entry[1], 'resolved')
     // A null package entry or a non-text resolved value threw a TypeError
     // here before; it is now a failure. Missing and empty values still pass.
@@ -52,7 +48,7 @@ export function checkLockfile() {
       problems.push(`${path} resolves from non-registry source ${resolved}`)
     }
   }
-  for (const name of ['peerjs', 'socket.io']) {
+  for (const name of ['socket.io']) {
     const top = fieldOf(packages, `node_modules/${name}`)
     if (!top) problems.push(`${name} is not installed at top level`)
   }

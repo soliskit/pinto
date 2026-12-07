@@ -1,9 +1,7 @@
 import http from 'node:http'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
-import { ExpressPeerServer, type IClient } from 'peer'
 import { Server as SocketServer, type Socket } from 'socket.io'
-import { WebSocketServer } from 'ws'
 import { getIceServers, missingTwilioSetting } from './ice-servers.ts'
 import { escapeLogId } from './escape-log-id.ts'
 
@@ -26,9 +24,6 @@ function resolvePort(): number {
 
 const PORT = resolvePort()
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url))
-const peerjsClient = fileURLToPath(
-  import.meta.resolve('peerjs/dist/peerjs.min.js')
-)
 
 // Browsers that do not resolve 'self' to WebSocket schemes also get a socket
 // address derived only from authorized configuration: Render's own hostname
@@ -72,25 +67,6 @@ const app = express()
 app.disable('x-powered-by')
 const server = http.createServer(app)
 const io = new SocketServer(server)
-const peerServer = ExpressPeerServer(server, {
-  // By default PeerJS attaches a WebSocket server that answers every upgrade
-  // request on `server` and rejects paths other than its own, which breaks
-  // Socket.IO's WebSocket transport. Only hand it upgrades for its own path.
-  createWebSocketServer: (options) => {
-    const wss = new WebSocketServer({ noServer: true, path: options.path })
-    server.on('upgrade', (req, socket, head) => {
-      if (wss.shouldHandle(req)) {
-        wss.handleUpgrade(req, socket, head, (ws) => {
-          wss.emit('connection', ws, req)
-        })
-      }
-    })
-    return wss
-  }
-})
-// The mounted PeerJS app is an Express app of its own; its own
-// X-Powered-By setting would stamp every request passing through it.
-peerServer.disable('x-powered-by')
 
 app.use((req, res, next) => {
   // Dot-only room names are invalid under the room-link rule; refuse them
@@ -121,9 +97,6 @@ app.get(['/index.html', '/room.html'], (req, res) => {
   res.sendFile(req.path.slice(1), { root: publicDir })
 })
 app.use(express.static(publicDir))
-app.get('/vendor/peerjs.min.js', (_req, res) => {
-  res.sendFile(peerjsClient)
-})
 app.get('/room/:roomId', (_req, res) => {
   res.set(PAGE_HEADERS)
   res.sendFile('room.html', { root: publicDir })
@@ -146,7 +119,6 @@ app.get('/config', async (_req, res) => {
       : {})
   })
 })
-app.use(peerServer)
 
 // Who is in each room: roomId -> (userId -> socket id that joined with it)
 // The adapter keeps channels of its own in the same flat namespace, so the
@@ -162,6 +134,40 @@ const rooms = new Map<string, Map<string, string>>()
 const ROOM_NAME_RULE = /^[a-z0-9 -]{1,40}$/
 const ROOM_NAME_REASON =
   'Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
+
+// Call setup messages the server passes between two members of one room.
+// It checks who is sending and where it goes, and keeps only the fields it
+// knows; the browsers check what the description or candidate says.
+const SIGNAL_MAX_CHARS = 64 * 1024
+const CONNECTION_ID_RULE = /^[A-Za-z0-9_-]{1,64}$/
+
+type Signal =
+  | { type: 'offer' | 'answer'; connectionId: string; sdp: string }
+  | { type: 'candidate'; connectionId: string; candidate: object }
+
+function readSignal(message: unknown): Signal | undefined {
+  if (typeof message !== 'object' || message === null) return undefined
+  const { type, connectionId, sdp, candidate } = message as Record<
+    string,
+    unknown
+  >
+  if (
+    typeof connectionId !== 'string' ||
+    !CONNECTION_ID_RULE.test(connectionId)
+  )
+    return undefined
+  let signal: Signal
+  if (type === 'offer' || type === 'answer') {
+    if (typeof sdp !== 'string') return undefined
+    signal = { type, connectionId, sdp }
+  } else if (type === 'candidate') {
+    if (typeof candidate !== 'object' || candidate === null) return undefined
+    signal = { type, connectionId, candidate }
+  } else {
+    return undefined
+  }
+  return JSON.stringify(signal).length > SIGNAL_MAX_CHARS ? undefined : signal
+}
 
 io.on('connection', (socket: Socket) => {
   console.log(`${socket.id} - connected`)
@@ -217,6 +223,30 @@ io.on('connection', (socket: Socket) => {
     }
   })
 
+  // A member sends a call setup message to another member of the same room.
+  // The sender id must be one this connection joined with, and the receiver
+  // must be in that room too; anything else is dropped without an answer, so
+  // nobody learns who is or is not in a room they have not joined.
+  socket.on('signal', (from: unknown, to: unknown, message: unknown) => {
+    if (typeof from !== 'string' || typeof to !== 'string') {
+      console.error(`${socket.id} - signal needs a sender and a receiver`)
+      return
+    }
+    const signal = readSignal(message)
+    if (!signal) {
+      console.error(`${socket.id} - signal refused: not a call setup message`)
+      return
+    }
+    for (const members of rooms.values()) {
+      if (members.get(from) !== socket.id) continue
+      const receiver = members.get(to)
+      if (receiver === undefined) continue
+      io.to(receiver).emit('signal', from, signal)
+      return
+    }
+    console.error(`${socket.id} - signal refused: not between room members`)
+  })
+
   socket.on('disconnect', (reason) => {
     for (const [roomId, members] of rooms) {
       for (const [userId, socketId] of members) {
@@ -231,19 +261,6 @@ io.on('connection', (socket: Socket) => {
       if (members.size === 0) rooms.delete(roomId)
     }
   })
-})
-
-peerServer.on('connection', (client: IClient) => {
-  console.log(`PeerClient connected: ${escapeLogId(client.getId())}`)
-})
-
-peerServer.on('error', (error: Error) => {
-  // Log only the type: the error text can repeat what a visitor sent
-  console.log(`PeerServer error: ${error.name}`)
-})
-
-peerServer.on('disconnect', (client: IClient) => {
-  console.log(`PeerClient disconnected: ${escapeLogId(client.getId())}`)
 })
 
 server.on('error', (error: NodeJS.ErrnoException) => {

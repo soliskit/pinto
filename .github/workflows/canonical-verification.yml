@@ -110,7 +110,7 @@ jobs:
           if [ "$suite_exit" = 0 ]; then
             node --input-type=module 2>/dev/null <<'NUMBERS' || printf '%s\n' 'suite-numbers=unavailable'
           import { readFileSync } from 'node:fs'
-          const allowed = ['src/index.ts', 'src/ice-servers.ts', 'public/element.js', 'public/home.js', 'public/ordinal.js', 'public/room-admission.js', 'public/room-calls.js', 'public/room-config.js', 'public/room-elements.js', 'public/room-errors.js', 'public/room-media.js', 'public/room-pairing-events.js', 'public/room-pairing.js', 'public/room-render.js', 'public/room-retention.js', 'public/room-state.js', 'public/room.js']
+          const allowed = ['src/index.ts', 'src/ice-servers.ts', 'public/element.js', 'public/home.js', 'public/ordinal.js', 'public/room-admission.js', 'public/room-call.js', 'public/room-calls.js', 'public/room-config.js', 'public/room-elements.js', 'public/room-errors.js', 'public/room-media.js', 'public/room-pairing.js', 'public/room-render.js', 'public/room-state.js', 'public/room.js']
           const count = (v) => Number.isSafeInteger(v) && v >= 0
           const pair = (p) => p && count(p.covered) && count(p.total) && p.covered <= p.total
           const report = JSON.parse(readFileSync('/tmp/pinto-measure/report.json', 'utf8'))
