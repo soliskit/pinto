@@ -61,6 +61,72 @@ void describe('room-name refusal at the server edge', () => {
   })
 })
 
+void describe('page addresses', () => {
+  let server: Server
+  before(async () => {
+    server = await startServer()
+  })
+  after(async () => {
+    await server.stop()
+  })
+
+  void test('every way of writing a page address carries the page policy', async () => {
+    for (const path of [
+      '/',
+      '/index.html',
+      '//index.html',
+      '/room/..%2findex.html',
+      '/room/..%2Findex.html',
+      '/%69ndex.html',
+      '/room/lobby'
+    ]) {
+      const response = await rawGet(server, path)
+      assert.equal(response.status, 200, path)
+      assert.match(
+        String(response.headers['content-security-policy']),
+        /default-src 'none'/,
+        path
+      )
+      assert.equal(response.headers['x-content-type-options'], 'nosniff', path)
+      assert.equal(response.headers['x-frame-options'], 'DENY', path)
+    }
+  })
+
+  void test('the room page file name goes to the home page however it is written', async () => {
+    for (const path of [
+      '/room.html',
+      '/ROOM.HTML',
+      '//room.html',
+      '/room%2Ehtml',
+      '/room.%68tml',
+      '/%72oom.html',
+      '/room/..%2froom.html',
+      '/room/%2e%2e%2froom.html'
+    ]) {
+      const response = await rawGet(server, path)
+      assert.equal(response.status, 302, path)
+      assert.equal(response.headers.location, '/', path)
+    }
+  })
+
+  void test('a room name that only looks like the file name still reaches the room page', async () => {
+    const response = await rawGet(server, '/room/room.html')
+    assert.equal(response.status, 200)
+    assert.match(response.body, /<title>/)
+  })
+
+  void test('an upper-case page file name answers without a path in the body', async () => {
+    const response = await rawGet(server, '/INDEX.HTML')
+    assert.equal(response.status, 404)
+    assert.doesNotMatch(response.body, /ENOENT|\/public\//)
+  })
+
+  void test('the style sheet stays outside the page policy', async () => {
+    const response = await rawGet(server, '/style.css')
+    assert.equal(response.headers['content-security-policy'], undefined)
+  })
+})
+
 void describe('socket sources in the page policy', () => {
   void test('a deployed hostname shapes the policy', async () => {
     const server = await startServer({
