@@ -145,7 +145,8 @@
       "timeout": 45,
       "mutators": [
         "OptionalChaining",
-        "ArrowFunction"
+        "ArrowFunction",
+        "UpdateOperator"
       ]
     },
     {
