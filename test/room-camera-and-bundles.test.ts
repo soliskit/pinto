@@ -167,6 +167,33 @@ void test('a camera that ends on its own shows as off at once, and the call gets
   await eventually(() => showsCamera(a.page), { self: false, sent: [false] })
 })
 
+void test('a microphone that ends on its own shows as muted, and Unmute captures again', async () => {
+  const name = 'mic-ended'
+  const room = await openRoom(name)
+  await join(room)
+  await eventually(() => room.page.textContent('#mute'), 'Mute')
+
+  // A stop from script fires no ended event; nothing else tells the page
+  await room.page.evaluate(() => {
+    for (const stream of window.recorded.mediaStreams)
+      for (const track of stream.getAudioTracks()) track.stop()
+  })
+  await eventually(() => room.page.textContent('#mute'), 'Unmute', 5_000)
+  assert.deepEqual(await controls(room.page), {
+    ...inCall(name, '1st in the room'),
+    mute: 'Unmute'
+  })
+
+  await room.page.click('#mute')
+  await eventually(() => room.page.textContent('#mute'), 'Mute')
+  const live = await room.page.evaluate(() =>
+    window.recorded.mediaStreams
+      .flatMap((stream) => stream.getAudioTracks())
+      .map((track) => track.readyState)
+  )
+  assert.ok(live.includes('live'))
+})
+
 void test('Leave keeps the camera choice: its stopped track is not taken for one that ended', async () => {
   const name = 'camera-kept'
   const room = await openRoom(name)

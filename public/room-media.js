@@ -146,6 +146,7 @@ export function stopCapture() {
   if (cameraTrack) cameraTrack.stop()
   cameraTrack = undefined
   if (micTrack) micTrack.stop()
+  micTrack = undefined
   sendVideo(photoTrack)
   sendAudio(silentTrack)
 }
@@ -200,12 +201,26 @@ function showEndedCamera() {
   render()
 }
 
+/**
+ * Shows the microphone as muted when its capture ended without the controls,
+ * as the camera does. Peers get silence from the placeholder, and Unmute
+ * captures again. A track the controls stopped is already forgotten.
+ */
+function showEndedMic() {
+  if (micTrack?.readyState !== 'ended') return
+  micTrack = undefined
+  state.muted = true
+  sendAudio(silentTrack)
+  render()
+}
+
 /** Captures the microphone when it is wanted, stops it when it is not */
 export async function applyMic() {
   const request = ++micRequest
   const serial = state.joinSerial
   if (state.muted) {
     if (micTrack) micTrack.stop()
+    micTrack = undefined
     sendAudio(silentTrack)
     return
   }
@@ -218,6 +233,7 @@ export async function applyMic() {
         return
       }
       micTrack = media.getAudioTracks()[0]
+      micTrack.addEventListener('ended', showEndedMic)
     } catch (error) {
       if (serial !== state.joinSerial || request !== micRequest) return
       state.muted = true
@@ -243,10 +259,11 @@ photo.addEventListener('error', () => {
 
 // A canvas only produces frames when painted, so keep painting for peers
 // who join later. A track stopped from script fires no ended event, so the
-// same tick also looks for a camera that ended
+// same tick also looks for a camera or microphone that ended
 setInterval(() => {
   drawPhoto()
   showEndedCamera()
+  showEndedMic()
 }, PHOTO_REDRAW_INTERVAL_MS)
 
 selfVideo.srcObject = new MediaStream([photoTrack])
