@@ -41,7 +41,7 @@ void test('a roster answer that arrives after Leave is ignored', async () => {
   // empty roster and the fresh one names the member; check both payloads
   assert.deepEqual(await heldAnswers(room.page), [
     [null, []],
-    [null, [await member.page.evaluate(() => window.caller.id)]]
+    [null, [[await member.page.evaluate(() => window.caller.id), 1]]]
   ])
 
   // The stale empty answer lands first. If it loaded a roster, the member
@@ -240,7 +240,7 @@ void test('a Join buffered while disconnected is cancelled by Leave', async () =
   })
   await room.page.click('#call') // Join again
   await room.page.waitForFunction(() => window.heldJoinAnswers.length === 1)
-  assert.deepEqual(await heldAnswers(room.page), [[null, [joiner.peerId]]])
+  assert.deepEqual(await heldAnswers(room.page), [[null, [[joiner.peerId, 1]]]])
   await room.page.evaluate(() => {
     window.releaseJoinAnswer()
   })
@@ -449,7 +449,7 @@ void test('a page that has not joined makes no call when a joiner is announced',
   await join(joiner)
   await joiner.page.waitForFunction(() => window.heldJoinAnswers.length === 1)
   // Positive control: the roster names the page
-  assert.deepEqual(await heldAnswers(joiner.page), [[null, [room.peerId]]])
+  assert.deepEqual(await heldAnswers(joiner.page), [[null, [[room.peerId, 1]]]])
   await joiner.page.evaluate(() => {
     window.releaseJoinAnswer()
   })

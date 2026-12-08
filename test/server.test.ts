@@ -280,6 +280,38 @@ void describe('with the default settings', () => {
       assert.deepEqual(c.events.connected, ['peer-d'])
     })
 
+    void test('each join of an id gets the next epoch, announced and in the roster', async () => {
+      const [a, b] = await Promise.all([connect(), connect()])
+      await join(a.socket, 'epoch-room', 'peer-a')
+      const heard = (socket: Socket) =>
+        new Promise<unknown[]>((resolve) => {
+          socket.once('user-connected', (id: string, epoch: unknown) => {
+            resolve([id, epoch])
+          })
+        })
+      const first = heard(a.socket)
+      await join(b.socket, 'epoch-room', 'peer-b')
+      assert.deepEqual(await first, ['peer-b', 1])
+      // A rejoin after a drop is a new session: the next epoch
+      b.socket.disconnect()
+      await server.waitForOutput('user: peer-b - left: epoch-room (')
+      const b2 = await connect()
+      const second = heard(a.socket)
+      await join(b2.socket, 'epoch-room', 'peer-b')
+      assert.deepEqual(await second, ['peer-b', 2])
+      // A newcomer learns the current epochs in its roster answer
+      const c = await connect()
+      const roster = (await c.socket.emitWithAck(
+        'join-room',
+        'epoch-room',
+        'peer-c'
+      )) as unknown
+      assert.deepEqual(roster, [
+        ['peer-a', 1],
+        ['peer-b', 2]
+      ])
+    })
+
     void test('leaving tells the room', async () => {
       const [a, b, c, d] = await Promise.all(Array.from({ length: 4 }, connect))
       await join(a.socket, 'three', 'peer-a')
@@ -599,7 +631,7 @@ void describe('with the default settings', () => {
         'upper case-1',
         'peer-b'
       )) as string[]
-      assert.deepEqual(roster2, ['peer-a'])
+      assert.deepEqual(roster2, [['peer-a', 1]])
       assert.equal(await heard, 'peer-b')
     })
 
@@ -614,7 +646,7 @@ void describe('with the default settings', () => {
         'rejoin',
         'peer-b'
       )) as string[]
-      assert.deepEqual(roster, ['peer-a'])
+      assert.deepEqual(roster, [['peer-a', 1]])
       assert.deepEqual(a.events.connected, ['peer-b'])
       assert.equal(
         server.output().match(/user: peer-b - joined: rejoin/g)?.length,
@@ -631,8 +663,14 @@ void describe('with the default settings', () => {
         'join-room',
         'roster',
         'peer-c'
-      )) as string[]
-      assert.deepEqual([...roster].sort(), ['peer-a', 'peer-b'])
+      )) as [string, number][]
+      assert.deepEqual(
+        [...roster].sort((x, y) => x[0].localeCompare(y[0])),
+        [
+          ['peer-a', 1],
+          ['peer-b', 1]
+        ]
+      )
       // And the room still hears about the newcomer itself
       await eventually(() => Promise.resolve(a.events.connected.length), 2)
       assert.deepEqual(a.events.connected, ['peer-b', 'peer-c'])

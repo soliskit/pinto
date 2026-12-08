@@ -129,6 +129,10 @@ app.get('/config', async (_req, res) => {
 // app's room traffic is namespaced away from them.
 const appRoom = (name: string) => `room:${name}`
 const rooms = new Map<string, Map<string, string>>()
+// Each join of an id into a room gets the next epoch for that pair, so a
+// page can tell a member's new session from the session its kept call
+// belongs to; epochs die with their room
+const roomEpochs = new Map<string, Map<string, number>>()
 
 // The room-name rule: names are trimmed and lowercased, then letters,
 // numbers, spaces and dashes, up to 40 characters; anything else is
@@ -264,8 +268,12 @@ io.on('connection', (socket: Socket) => {
     if (!members) {
       members = new Map()
       rooms.set(room, members)
+      roomEpochs.set(room, new Map())
     }
+    let epoch = roomEpochs.get(room)?.get(userId) ?? 0
     if (firstJoin) {
+      epoch += 1
+      roomEpochs.get(room)?.set(userId, epoch)
       joinedIds++
       console.log(
         `${socket.id} - user: ${escapeLogId(userId)} - joined: ${room}`
@@ -273,11 +281,16 @@ io.on('connection', (socket: Socket) => {
       members.set(userId, socket.id)
       void socket.join(appRoom(room))
     }
-    // Every valid join, first or repeat, learns who is in the room, so
-    // every member id a page calls or answers comes from the server
-    answer?.([...members.keys()].filter((id) => id !== userId))
+    // Every valid join, first or repeat, learns who is in the room and at
+    // which epoch, so every member id a page calls or answers comes from
+    // the server and a rejoined member is known to be a new session
+    answer?.(
+      [...members.keys()]
+        .filter((id) => id !== userId)
+        .map((id) => [id, roomEpochs.get(room)?.get(id) ?? 0])
+    )
     if (firstJoin) {
-      socket.to(appRoom(room)).emit('user-connected', userId)
+      socket.to(appRoom(room)).emit('user-connected', userId, epoch)
     }
   })
 
@@ -316,7 +329,10 @@ io.on('connection', (socket: Socket) => {
           socket.to(appRoom(roomId)).emit('user-disconnected', userId, reason)
         }
       }
-      if (members.size === 0) rooms.delete(roomId)
+      if (members.size === 0) {
+        rooms.delete(roomId)
+        roomEpochs.delete(roomId)
+      }
     }
   })
 })
