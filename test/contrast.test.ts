@@ -87,4 +87,27 @@ void describe('contrast', () => {
       `Mute ${foreground} on ${background}: ${contrast(foreground, background).toFixed(2)}:1, below 4.5:1`
     )
   })
+
+  void test('Remove Photo text against its button over a white video', async () => {
+    const page = await open('/room/test')
+    const [foreground, background] = await page.evaluate(() => {
+      const style = getComputedStyle(
+        document.querySelector('.remove-photo') as HTMLElement
+      )
+      return [style.color, style.backgroundColor]
+    })
+    // The button background is see-through, so the brightest video behind it
+    // is the worst case: blend the background over white.
+    const parts = background.match(/[\d.]+/g)?.map(Number)
+    assert.ok(parts && parts.length >= 3, `not an rgb color: ${background}`)
+    const alpha = parts[3] ?? 1
+    const blended = parts
+      .slice(0, 3)
+      .map((channel) => channel * alpha + 255 * (1 - alpha))
+    const worst = `rgb(${blended.join(', ')})`
+    assert.ok(
+      contrast(foreground, worst) >= 4.5,
+      `Remove Photo ${foreground} on ${worst}: ${contrast(foreground, worst).toFixed(2)}:1, below 4.5:1`
+    )
+  })
 })
