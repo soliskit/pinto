@@ -228,6 +228,10 @@ callButton.addEventListener('click', () => {
               // A join that never happened must not leave capture running
               stopCapture()
               for (const call of earlyCalls.splice(0)) retireCall(call)
+              showError(
+                'Cannot join',
+                'The room still holds your earlier connection. It can take up to a minute to clear. Press Join to try again.'
+              )
               render()
               return
             }
