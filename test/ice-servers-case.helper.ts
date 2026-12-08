@@ -40,6 +40,7 @@ interface Outcome {
   fetchCalls?: number
   firstUrl?: unknown
   firstInit?: unknown
+  firstBody?: string
   errors?: string[]
   elapsedMs?: number
   refreshedAfter?: string[]
@@ -49,6 +50,7 @@ const out: Outcome = { missing: missingTwilioSetting() }
 let fetchCalls = 0
 let firstUrl: unknown
 let firstInit: unknown
+let firstBody: string | undefined
 const errors: string[] = []
 console.error = (...args: unknown[]) => {
   errors.push(args.map(String).join(' '))
@@ -62,6 +64,7 @@ function stubFetch(impl: () => Promise<Response>): void {
     fetchCalls += 1
     firstUrl ??= url
     firstInit ??= init
+    firstBody ??= init?.body === undefined ? undefined : String(init.body)
     return impl()
   }
 }
@@ -103,7 +106,7 @@ switch (scenario) {
       )
     )
     out.servers = await getIceServers()
-    // Failures are not cached, so the next call asks Twilio again
+    // The fallback is cached briefly, so the next call reuses it
     out.second = await getIceServers()
     break
   }
@@ -117,7 +120,15 @@ switch (scenario) {
       Promise.resolve(Response.json({ ttl: '86400', ice_servers: [] }))
     )
     out.servers = await getIceServers()
-    // The empty answer is not cached: the next call asks Twilio again
+    // The empty answer falls back and the fallback is cached briefly
+    out.second = await getIceServers()
+    break
+  }
+  case 'nan-ttl': {
+    stubFetch(() => Promise.resolve(Response.json(twilioToken('forever'))))
+    out.servers = await getIceServers()
+    // A non-numeric ttl refreshes on the short fixed deadline, so the next
+    // call right away still reuses the cached servers
     out.second = await getIceServers()
     break
   }
@@ -178,6 +189,7 @@ switch (scenario) {
 out.fetchCalls = fetchCalls
 out.firstUrl = firstUrl
 out.firstInit = firstInit
+if (firstBody !== undefined) out.firstBody = firstBody
 out.errors = errors
 process.stdout.write(`RESULT ${JSON.stringify(out)}\n`)
 process.exit(0)
