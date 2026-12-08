@@ -195,7 +195,6 @@ void describe('with the default settings', () => {
         iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
         timings: {
           joinRetryMs: 200,
-          reconnectDelayMs: 500,
           requestTimeoutMs: 500,
           transportRetryDelayMs: 50,
           transportRetryDelayMaxMs: 100,
@@ -730,7 +729,7 @@ void describe('with a partial Twilio configuration', () => {
   async function boot(env: Record<string, string>) {
     const child = spawn(process.execPath, ['src/index.ts'], {
       cwd: root,
-      env: { ...process.env, KEY: '', PORT: String(await freePort()), ...env },
+      env: { ...process.env, PORT: String(await freePort()), ...env },
       stdio: ['ignore', 'pipe', 'pipe']
     })
     let output = ''

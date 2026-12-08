@@ -50,7 +50,7 @@ let releaseRoomLock = /** @type {(() => void) | null} */ (null)
 function captureRoomLock() {
   return new Promise((resolve) => {
     navigator.locks
-      .request(`eyeson-${roomKey}`, { ifAvailable: true }, (lock) => {
+      .request(`pinto-${roomKey}`, { ifAvailable: true }, (lock) => {
         if (!lock) {
           resolve(false)
           return

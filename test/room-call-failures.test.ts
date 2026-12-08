@@ -93,11 +93,40 @@ void test('a terminal call failure is shown and the call removed', async () => {
     pc.dispatchEvent(new Event('iceconnectionstatechange'))
   })
   await eventually(
-    async () => (await controls(a.page)).error,
-    'Call connection: A call connection failed. The call ended.'
+    async () =>
+      (await controls(a.page)).error?.replace(
+        / to \S+ failed/,
+        ' to PEER failed'
+      ),
+    'Call connection: A call connection failed. The call ended. Error type: negotiation-failed. Detail: Negotiation of connection to PEER failed.'
   )
   await eventually(status(a.page), '1st in the room')
 })
+
+for (const [message, expected] of [
+  ['', 'No further error details are available.'],
+  ['   ', 'No further error details are available.'],
+  ['injected detail', 'Detail: injected detail']
+] as const) {
+  void test(`a call error with message "${message}" shows its type and ${expected}`, async () => {
+    const a = await openRoom('call-error-detail', recordRoomCalls)
+    const b = await openRoom('call-error-detail')
+    await join(a)
+    await join(b)
+    await eventually(status(a.page), '2nd in the room')
+    await a.page.evaluate((message) => {
+      window.outgoingConns[0].emit('error', {
+        type: 'negotiation-failed',
+        message
+      })
+    }, message)
+    await eventually(
+      async () => (await controls(a.page)).error,
+      `Call connection: A call connection failed. The call ended. Error type: negotiation-failed. ${expected}`
+    )
+    await eventually(status(a.page), '1st in the room')
+  })
+}
 
 /** Failure-only evidence; never change an assertion or wait for capture. */
 async function withCallFailureDiagnostics(
@@ -346,7 +375,7 @@ void test('losing a remote room transport warns and preserves an unrelated call'
         // Linger order: the waiting notice precedes the terminal one
         assert.ok(waitingAt >= 0 && waitingAt < terminalAt)
         expectedError =
-          'Call connection: A call connection failed. The call ended.'
+          'Call connection: A call connection failed. The call ended. Error type: negotiation-failed. Detail: Negotiation of connection to PEER failed.'
       } else {
         // Close-first order: the close precedes the announcement, and the
         // room-loss notice is its designed terminal evidence
@@ -364,7 +393,13 @@ void test('losing a remote room transport warns and preserves an unrelated call'
     phase('live: terminal state')
     // The live page shows the terminal state for the order that happened
     assert.ok(expectedError)
-    assert.equal((await controls(a.page)).error, expectedError)
+    assert.equal(
+      (await controls(a.page)).error?.replace(
+        / to \S+ failed/,
+        ' to PEER failed'
+      ),
+      expectedError
+    )
     await eventually(status(a.page), '2nd in the room')
     assert.equal(
       await a.page.evaluate(
