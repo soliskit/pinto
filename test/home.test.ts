@@ -113,14 +113,26 @@ void describe('room name form', () => {
 
   void test('makes up a room name when none is typed', async () => {
     for (const [random, name] of [
-      [0, 'autumn-bird'],
-      [0.999, 'wild-wave']
+      [0, 'autumn-bird-0ab001'],
+      [0.999, 'wild-wave-0ab001']
     ] as const) {
       const page = await openHome()
-      await page.evaluate((random) => (Math.random = () => random), random)
+      await page.evaluate((random) => {
+        Math.random = () => random
+        crypto.getRandomValues = ((bytes: Uint8Array) => {
+          bytes.set([0x0a, 0xb0, 0x01])
+          return bytes
+        }) as typeof crypto.getRandomValues
+      }, random)
       assert.equal(await open(page, '   ', 'click'), `/room/${name}`)
       await ready(context, 'context').close()
     }
+  })
+
+  void test('a made-up room name fits the room name rule', async () => {
+    const page = await openHome()
+    const path = await open(page, '', 'click')
+    assert.match(path, /^\/room\/[a-z]+-[a-z]+-[0-9a-f]{6}$/)
   })
 
   void test('makes up a different room name each time', async () => {
