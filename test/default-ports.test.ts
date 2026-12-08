@@ -78,12 +78,46 @@ async function runner(): Promise<
     output: string
   }
 > {
-  directPorts ??= (await canBind(80)) && (await canBind(443))
-  if (directPorts) return run
-  if (namespacesAvailable()) return runInNamespace
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    directPorts ??= (await canBind(80)) && (await canBind(443))
+    if (directPorts) return retryingWhenNothingRan(run)
+    if (namespacesAvailable()) return retryingWhenNothingRan(runInNamespace)
+    console.error(
+      `Default-port probe ${String(attempt)} of 3: no direct 80/443 bind and no user namespace`
+    )
+    directPorts = undefined
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  }
   assert.fail(
     'this runner allows neither a direct 80/443 bind nor user namespaces'
   )
+}
+
+type Run = (script: string) => { status: number | null; output: string }
+
+/**
+ * A helper that fails before printing any marker line never reached its own
+ * assertions: the process or the namespace did not start. That is a runner
+ * hiccup, so it gets two more attempts, and every attempt's status and
+ * output is logged so a persistent cause is visible. A helper that printed a
+ * marker, pass or fail, is never retried.
+ */
+function retryingWhenNothingRan(each: Run): Run {
+  return (script) => {
+    let result = each(script)
+    for (
+      let attempt = 1;
+      attempt < 3 && result.status !== 0 && !/FALLBACK-/.test(result.output);
+      attempt++
+    ) {
+      console.error(
+        `Default-port helper ${script} did not start (status ${String(result.status)}), retrying`,
+        result.output.slice(0, 2000)
+      )
+      result = each(script)
+    }
+    return result
+  }
 }
 
 void test(
