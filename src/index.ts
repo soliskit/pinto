@@ -98,7 +98,7 @@ app.use((req, res, next) => {
 app.use(
   express.static(publicDir, {
     setHeaders(res, filePath) {
-      if (filePath.endsWith('.html')) res.set(PAGE_HEADERS)
+      if (filePath.toLowerCase().endsWith('.html')) res.set(PAGE_HEADERS)
     }
   })
 )
