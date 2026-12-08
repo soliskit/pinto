@@ -27,4 +27,4 @@ pre-commit:
 commit-msg:
   commands:
     credit-message:
-      run: python3 "$(git rev-parse --git-path credit-guard/entry.py)" commit-msg {1}
+      run: python3 .credit-guard/hook_entry.py commit-msg {1}
