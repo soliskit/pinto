@@ -613,7 +613,7 @@ for (const reason of [
   })
 }
 
-void test('a call kept through transport loss survives rejoin without a second call', async () => {
+void test('a call kept through transport loss retires when the member rejoins in a new session, and a fresh call is placed', async () => {
   const a = await openRoom('loss-keeps-call', [heldJoinAnswer, recordRoomCalls])
   const b = await openRoom('loss-keeps-call')
   await join(a)
@@ -640,22 +640,25 @@ void test('a call kept through transport loss survives rejoin without a second c
     async () => (await controls(a.page)).error,
     'Call connection: A call was interrupted. Waiting for its connection to recover.'
   )
-  // The member rejoins: the surviving call is kept, no second call is placed
+  // The member rejoins with the next join epoch: its page closed every
+  // call when its room connection dropped, so the kept call is one-sided.
+  // It retires without a failure notice and a fresh call is placed.
   await a.page.evaluate((id) => {
     for (const listener of window.roomSocket.listeners('user-connected'))
-      listener(id)
+      listener(id, 2)
   }, b.peerId)
   await eventually(status(a.page), '2nd in the room')
   await eventually(async () => (await controls(a.page)).error, null)
-  assert.deepEqual(
-    await a.page.evaluate(
-      (id) =>
-        window.outgoingConns
-          .filter((conn) => conn.peer === id)
-          .map((conn) => conn.open),
-      b.peerId
-    ),
-    [true]
+  await eventually(
+    () =>
+      a.page.evaluate(
+        (id) =>
+          window.outgoingConns
+            .filter((conn) => conn.peer === id)
+            .map((conn) => conn.open),
+        b.peerId
+      ),
+    [false, true]
   )
 })
 
