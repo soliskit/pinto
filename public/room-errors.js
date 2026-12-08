@@ -30,7 +30,10 @@ export function showError(heading, message, key = heading) {
 /** Clears only the warning whose cause has recovered. */
 export function clearError(/** @type {string} */ key) {
   const entry = errorEntries.get(key)
-  entry?.heading.parentElement?.remove()
+  // Nothing shown under this key: leave the box as it is, since an error
+  // from elsewhere may be showing in it
+  if (!entry) return
+  entry.heading.parentElement?.remove()
   errorEntries.delete(key)
   errorBox.hidden = errorEntries.size === 0
 }
