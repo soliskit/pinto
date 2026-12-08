@@ -130,17 +130,25 @@ export function addCall(call, { retry = false } = {}) {
       )
     }
   })
-  call.on('error', (/** @type {{ type?: string }} */ error) => {
-    console.error(error)
-    if (calls.get(call.peer)?.call !== call) return
-    if (error.type !== 'negotiation-failed') return
-    showError(
-      'Call connection',
-      'A call connection failed. The call ended.',
-      call.connectionId
-    )
-    removeCall(call.peer)
-  })
+  call.on(
+    'error',
+    (/** @type {{ type?: string, message?: string }} */ error) => {
+      console.error(error)
+      if (calls.get(call.peer)?.call !== call) return
+      if (error.type !== 'negotiation-failed') return
+      const detail = error.message?.trim()
+      showError(
+        'Call connection',
+        `A call connection failed. The call ended. Error type: ${error.type}. ${
+          detail
+            ? `Detail: ${detail}`
+            : 'No further error details are available.'
+        }`,
+        call.connectionId
+      )
+      removeCall(call.peer)
+    }
+  )
 }
 
 /** @param {string} peerId */

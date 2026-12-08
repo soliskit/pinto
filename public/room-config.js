@@ -5,7 +5,7 @@
  * One timing from the server config, or the fallback when the value is
  * missing or not a positive finite number of milliseconds.
  * @param {unknown} configJson
- * @param {'joinRetryMs' | 'requestTimeoutMs' | 'reconnectDelayMs' | 'transportRetryDelayMs' | 'transportRetryDelayMaxMs' | 'pendingCallTimeoutMs'} key
+ * @param {'joinRetryMs' | 'requestTimeoutMs' | 'transportRetryDelayMs' | 'transportRetryDelayMaxMs' | 'pendingCallTimeoutMs'} key
  * @param {number} fallback
  */
 function configTiming(configJson, key, fallback) {
@@ -72,12 +72,6 @@ export const JOIN_RETRY_DELAY_MS = configTiming(
 export const REQUEST_TIMEOUT_MS = configTiming(
   configJson,
   'requestTimeoutMs',
-  5_000
-)
-
-export const PEER_RECONNECT_DELAY_MS = configTiming(
-  configJson,
-  'reconnectDelayMs',
   5_000
 )
 

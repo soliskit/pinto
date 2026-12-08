@@ -355,8 +355,12 @@ void describe('in a call', () => {
       pc.dispatchEvent(new Event('iceconnectionstatechange'))
     })
     await eventually(
-      async () => (await controls(a.page)).error,
-      'Call connection: A call connection failed. The call ended.'
+      async () =>
+        (await controls(a.page)).error?.replace(
+          / to \S+ failed/,
+          ' to PEER failed'
+        ),
+      'Call connection: A call connection failed. The call ended. Error type: negotiation-failed. Detail: Negotiation of connection to PEER failed.'
     )
     await eventually(status(a.page), '1st in the room')
     assert.deepEqual(await attendees(a.page)(), [])
