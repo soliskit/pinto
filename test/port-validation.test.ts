@@ -14,7 +14,6 @@ function runServer(
       cwd: root,
       env: {
         ...process.env,
-        KEY: '',
         TWILIO_ACCOUNT_SID: '',
         TWILIO_AUTH_TOKEN: '',
         ...env
@@ -60,7 +59,6 @@ void describe('port validation', () => {
   void test('an unset PORT keeps the 443 fallback and says so', async () => {
     const env: NodeJS.ProcessEnv = {
       ...process.env,
-      KEY: '',
       TWILIO_ACCOUNT_SID: '',
       TWILIO_AUTH_TOKEN: ''
     }

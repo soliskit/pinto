@@ -94,7 +94,7 @@ async function assertProductionJoinCadence(
       contentType: 'application/json',
       body: JSON.stringify({
         iceServers: [],
-        timings: { joinRetryMs, reconnectDelayMs: 500, requestTimeoutMs: 500 }
+        timings: { joinRetryMs, requestTimeoutMs: 500 }
       })
     })
   })
