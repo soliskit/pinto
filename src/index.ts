@@ -139,6 +139,13 @@ const ROOM_NAME_RULE = /^[a-z0-9 -]{1,40}$/
 const ROOM_NAME_REASON =
   'Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
 
+// One connection may hold at most this many ids across all rooms. A page
+// joins with one id, so the cap leaves room for reconnects and groups while
+// bounding the work each relayed message and disconnect scans through.
+const JOINS_PER_CONNECTION_MAX = 16
+const JOIN_LIMIT_REASON =
+  'This connection has joined too many rooms or ids. Reload the page to start again.'
+
 // Call setup messages the server passes between two members of one room.
 // It checks who is sending and where it goes, and keeps only the fields it
 // knows; the browsers check what the description or candidate says.
@@ -176,6 +183,10 @@ function readSignal(message: unknown): Signal | undefined {
 io.on('connection', (socket: Socket) => {
   console.log(`${socket.id} - connected`)
 
+  // How many ids this connection holds; they are released only when it
+  // disconnects, so a count is exact
+  let joinedIds = 0
+
   socket.on('join-room', (roomId: unknown, userId: unknown, reply: unknown) => {
     const answer =
       typeof reply === 'function'
@@ -207,12 +218,20 @@ io.on('connection', (socket: Socket) => {
       answer?.(null)
       return
     }
+    const firstJoin = !members?.has(userId)
+    if (firstJoin && joinedIds >= JOINS_PER_CONNECTION_MAX) {
+      // The refusal carries the reason so a client can show it, like the
+      // room-name refusal, and no room entry is created for it
+      console.error(`${socket.id} - join-room refused: too many ids`)
+      answer?.(JOIN_LIMIT_REASON)
+      return
+    }
     if (!members) {
       members = new Map()
       rooms.set(room, members)
     }
-    const firstJoin = !members.has(userId)
     if (firstJoin) {
+      joinedIds++
       console.log(
         `${socket.id} - user: ${escapeLogId(userId)} - joined: ${room}`
       )

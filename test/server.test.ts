@@ -443,6 +443,43 @@ void describe('with the default settings', () => {
       assert.deepEqual(a.events.disconnected, [])
     })
 
+    void test('join-room refuses a new id past the per-connection cap, with a shown reason', async () => {
+      const c = await connect()
+      for (let i = 0; i < 16; i++) {
+        const roster = (await c.socket.emitWithAck(
+          'join-room',
+          `cap-room-${String(i % 4)}`,
+          `cap-id-${String(i)}`
+        )) as unknown
+        assert.ok(Array.isArray(roster), `join ${String(i)}`)
+      }
+      // A repeat join with an id it already holds is not a new id
+      const again = (await c.socket.emitWithAck(
+        'join-room',
+        'cap-room-0',
+        'cap-id-0'
+      )) as unknown
+      assert.ok(Array.isArray(again))
+      const refused = (await c.socket.emitWithAck(
+        'join-room',
+        'cap-room-fresh',
+        'cap-id-16'
+      )) as unknown
+      assert.equal(
+        refused,
+        'This connection has joined too many rooms or ids. Reload the page to start again.'
+      )
+      await server.waitForOutput('join-room refused: too many ids')
+      // The refusal made no room: another connection joins it alone
+      const other = await connect()
+      const roster = (await other.socket.emitWithAck(
+        'join-room',
+        'cap-room-fresh',
+        'cap-other'
+      )) as unknown
+      assert.deepEqual(roster, [])
+    })
+
     void test('join-room trims and lowercases names before applying the rule', async () => {
       const [a, b] = await Promise.all([connect(), connect()])
       const roster = (await a.socket.emitWithAck(
