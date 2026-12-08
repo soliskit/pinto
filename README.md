@@ -96,26 +96,26 @@ npm test
 
 Node's built-in test runner runs every `test/*.test.ts` file. Like the server, the tests are TypeScript that Node runs directly. To run one file, use `node --test test/room-in-call.test.ts`.
 
-| File                            | What it tests                                                                             |
-| ------------------------------- | ----------------------------------------------------------------------------------------- |
-| `test/server.test.ts`           | The server in its own process: pages, `/config`, and Socket.IO rooms and call setup relay |
-| `test/ice-servers.test.ts`      | Getting servers from Twilio, caching them, and falling back, with `fetch` faked           |
-| `test/ordinal.test.ts`          | `ordinal()`                                                                               |
-| `test/element.test.ts`          | `element()`, in the browser                                                               |
-| `test/home.test.ts`             | The home page clock and room name form                                                    |
-| `test/server-pages.test.ts`     | Refusal of bad room names at the server                                                   |
-| `test/server-startup.test.ts`   | Startup: the default port and refusal of a bad `PORT`                                     |
-| `test/port-validation.test.ts`  | `PORT` values the server accepts and refuses                                              |
-| `test/default-ports.test.ts`    | The default-port fallback: server and browser on ports 80 and 443                         |
-| `test/escape-log-id.test.ts`    | `escapeLogId()`: line breaks and control characters in logged ids                         |
-| `test/contrast.test.ts`         | Text contrast of the pages' controls                                                      |
-| `test/pinch-zoom.test.ts`       | Pages allow pinch zoom                                                                    |
-| `test/video-width.test.ts`      | Remote video and room name fit the page width                                             |
-| `test/config-*.test.ts`         | The `/config` request timeout and the join retry timings                                  |
-| `test/timings-defaults.test.ts` | The default join retry cadence                                                            |
-| `test/room-*.test.ts`           | The room page, by topic: joining, calls, admission and reconnects, camera, failures       |
-| `test/room-fixtures.ts`         | Shared pages, rooms and in-page recorders for the room tests                              |
-| `test/helpers.ts`               | Starts the server and Chromium for the tests                                              |
+| File                            | What it tests                                                                                                        |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `test/server.test.ts`           | The server in its own process: pages, `/config`, and Socket.IO rooms and call setup relay                            |
+| `test/ice-servers.test.ts`      | Getting servers from Twilio, caching them, and falling back, with `fetch` faked                                      |
+| `test/ordinal.test.ts`          | `ordinal()`                                                                                                          |
+| `test/element.test.ts`          | `element()`, in the browser                                                                                          |
+| `test/home.test.ts`             | The home page clock and room name form                                                                               |
+| `test/server-pages.test.ts`     | Page routing at the server: bad room names refused, the page policy on every page address, and the deployed hostname |
+| `test/server-startup.test.ts`   | Startup: the default port and refusal of a bad `PORT`                                                                |
+| `test/port-validation.test.ts`  | `PORT` values the server accepts and refuses                                                                         |
+| `test/default-ports.test.ts`    | The default-port fallback: server and browser on ports 80 and 443                                                    |
+| `test/escape-log-id.test.ts`    | `escapeLogId()`: line breaks and control characters in logged ids                                                    |
+| `test/contrast.test.ts`         | Text contrast of the pages' controls                                                                                 |
+| `test/pinch-zoom.test.ts`       | Pages allow pinch zoom                                                                                               |
+| `test/video-width.test.ts`      | Remote video and room name fit the page width                                                                        |
+| `test/config-*.test.ts`         | The `/config` request timeout and the join retry timings                                                             |
+| `test/timings-defaults.test.ts` | The default join retry cadence                                                                                       |
+| `test/room-*.test.ts`           | The room page, by topic: joining, calls, admission and reconnects, camera, failures                                  |
+| `test/room-fixtures.ts`         | Shared pages, rooms and in-page recorders for the room tests                                                         |
+| `test/helpers.ts`               | Starts the server and Chromium for the tests                                                                         |
 
 The browser tests drive Chromium through [Playwright](https://playwright.dev), with a fake camera and microphone, and make real calls between pages. Install Chromium for Playwright once:
 
@@ -148,6 +148,8 @@ GitHub Actions runs type checks, lint and the regular suite on pushes to `main` 
 1. Sign in at [render.com](https://render.com) with GitHub.
 2. Choose **New**, then **Blueprint**, and pick this repo. Render reads `render.yaml`, installs production dependencies and runs `npm start`.
 3. Open the `onrender.com` address Render gives you. It uses HTTPS, which browsers require for camera access.
+
+The official address is [meet.soliskit.com](https://meet.soliskit.com), served by the deployed service.
 
 The Render service automatically deployed the October 26 capture-fix merge. That observation is not a guarantee for every future push. Render's October 21 documentation check in the [Evidence Record](docs/evidence-record.md) describes free-service sleep and wake-up behavior; neither wake-up time nor the effect on a live call was measured there.
 
