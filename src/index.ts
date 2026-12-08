@@ -77,7 +77,7 @@ app.use((req, res, next) => {
   try {
     pathname = decodeURIComponent(req.originalUrl.split('?')[0])
   } catch {
-    next()
+    res.status(400).send('The address has a malformed percent escape.')
     return
   }
   const match = /^\/room\/(\.+)\/?$/.exec(pathname)

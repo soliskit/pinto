@@ -54,10 +54,16 @@ void describe('room-name refusal at the server edge', () => {
     assert.match(response.body, /".." is not a valid room name/)
   })
 
-  void test('a malformed escape falls through to the framework 400', async () => {
-    const response = await rawGet(server, '/room/%E0%A4%A')
-    assert.equal(response.status, 400)
-    assert.doesNotMatch(response.body, /not a valid room name/)
+  void test('a malformed escape gets a plain 400 with no error text', async () => {
+    for (const address of [
+      '/room/%E0%A4%A',
+      '/room/%',
+      '/index.html%E0%A4%A'
+    ]) {
+      const response = await rawGet(server, address)
+      assert.equal(response.status, 400)
+      assert.equal(response.body, 'The address has a malformed percent escape.')
+    }
   })
 })
 
