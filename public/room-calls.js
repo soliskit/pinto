@@ -17,8 +17,11 @@ import { render } from './room-render.js'
 
 /** @typedef {import('./room-call.js').Signal} Signal */
 
-// Offers that arrive before the roster answer wait for it; this many wait at most
-const MAX_EARLY_CALLS = 40
+// Offers that arrive before the roster answer wait for it; this many wait
+// at most. A full room is twenty members, so nineteen callers is the most
+// a room can place; a further waiting offer comes from a member offering
+// again before our answer and is refused.
+const MAX_EARLY_CALLS = 19
 
 /**
  * Places a call to a member. Nothing is placed when the browser cannot
