@@ -69,7 +69,7 @@ void describe('with the default settings', () => {
     })
 
     void test('the pages send the security headers', async () => {
-      for (const path of ['/', '/index.html', '/room/lobby', '/room.html']) {
+      for (const path of ['/', '/index.html', '/room/lobby']) {
         const response = await get(path)
         const csp = response.headers.get('content-security-policy') ?? ''
         assert.match(csp, /default-src 'none'/, path)

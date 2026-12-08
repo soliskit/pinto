@@ -1,4 +1,5 @@
 import http from 'node:http'
+import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import express from 'express'
 import { Server as SocketServer, type Socket } from 'socket.io'
@@ -84,19 +85,23 @@ app.use((req, res, next) => {
     res.status(404).send(`"${match[1]}" is not a valid room name.`)
     return
   }
+  // The room page takes its room name from the /room/<name> address, so its
+  // file name has no room to join; send it to the home page instead
+  if (path.posix.normalize(pathname).toLowerCase() === '/room.html') {
+    res.redirect('/')
+    return
+  }
   next()
 })
-app.get('/', (_req, res) => {
-  res.set(PAGE_HEADERS)
-  res.sendFile('index.html', { root: publicDir })
-})
-// The two pages are also reachable by their file names; they are the same
-// pages, so the same page policy applies. Other static assets stay outside it.
-app.get(['/index.html', '/room.html'], (req, res) => {
-  res.set(PAGE_HEADERS)
-  res.sendFile(req.path.slice(1), { root: publicDir })
-})
-app.use(express.static(publicDir))
+// Every page the static handler serves, however its address is written,
+// carries the page policy. Other static assets stay outside it.
+app.use(
+  express.static(publicDir, {
+    setHeaders(res, filePath) {
+      if (filePath.endsWith('.html')) res.set(PAGE_HEADERS)
+    }
+  })
+)
 app.get('/room/:roomId', (_req, res) => {
   res.set(PAGE_HEADERS)
   res.sendFile('room.html', { root: publicDir })
