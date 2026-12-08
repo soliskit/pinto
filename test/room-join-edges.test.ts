@@ -554,14 +554,14 @@ void test('a Join the server never answers says so instead of blaming a held con
   )
 })
 
-void test('the 41st call waiting for the roster answer is refused, with the reason shown', async () => {
+void test('the 20th call waiting for the roster answer is refused, with the reason shown', async () => {
   const room = await openRoom('early-cap', [heldJoinAnswer, recordRoomCalls])
   await join(room)
   await room.page.waitForFunction(() => window.heldJoinAnswers.length === 1)
 
-  // 41 sockets each join as one member and each offers a call; one socket
-  // cannot hold that many ids
-  const sockets = Array.from({ length: 41 }, () =>
+  // A full room is twenty members, so nineteen others can join and each
+  // offers a call while the roster answer is held
+  const sockets = Array.from({ length: 19 }, () =>
     io(ready(server, 'server').url, {
       transports: ['websocket'],
       forceNew: true
@@ -576,7 +576,7 @@ void test('the 41st call waiting for the roster answer is refused, with the reas
         })
       })
     }
-    for (const [index, id] of ids.slice(0, 40).entries()) {
+    for (const [index, id] of ids.entries()) {
       sockets[index].emit('signal', id, room.peerId, {
         type: 'offer',
         connectionId: `mc_${id}`,
@@ -585,13 +585,15 @@ void test('the 41st call waiting for the roster answer is refused, with the reas
     }
     await eventually(
       () => incomingCalls(room.page).then((calls) => calls.length),
-      40
+      19
     )
     assert.equal((await controls(room.page)).error, null)
 
-    sockets[40].emit('signal', ids[40], room.peerId, {
+    // A twentieth waiting offer, a member offering again before our
+    // answer, is refused with the reason shown
+    sockets[0].emit('signal', ids[0], room.peerId, {
       type: 'offer',
-      connectionId: 'mc_early-40',
+      connectionId: 'mc_early-0-again',
       sdp: 'v=0'
     })
     await eventually(
