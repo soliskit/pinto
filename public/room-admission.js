@@ -4,6 +4,7 @@ import {
   calls,
   closedRoomCalls,
   earlyCalls,
+  memberSessions,
   roomKey,
   roomName,
   roomPeers,
@@ -98,6 +99,7 @@ function retireAdmission(phase) {
   for (const peerId of calls.keys()) removeCall(peerId)
   closedRoomCalls.clear()
   roomPeers.clear()
+  memberSessions.clear()
   state.rosterLoaded = false
   for (const call of earlyCalls.splice(0)) retireCall(call)
   // Ending the call ends the camera and microphone capture too
@@ -171,6 +173,7 @@ callButton.addEventListener('click', () => {
     for (const peerId of calls.keys()) removeCall(peerId)
     closedRoomCalls.clear()
     roomPeers.clear()
+    memberSessions.clear()
     state.rosterLoaded = false
     for (const call of earlyCalls.splice(0)) retireCall(call)
     // Ending the call ends the camera and microphone capture too
@@ -245,7 +248,12 @@ callButton.addEventListener('click', () => {
               render()
               return
             }
-            for (const peerId of members) roomPeers.add(peerId)
+            // The roster answer carries each member's id with the join
+            // epoch the server announced for it
+            for (const [peerId, epoch] of members) {
+              roomPeers.add(peerId)
+              memberSessions.set(peerId, epoch)
+            }
             state.rosterLoaded = true
             state.roomPhase = 'joined'
             // The join worked, so the lost-connection warning and any
@@ -310,29 +318,41 @@ callButton.addEventListener('click', () => {
   render()
 })
 
-socket.on('user-connected', (/** @type {string} */ peerId) => {
-  // A page that considers itself outside the room must not call:
-  // stray membership can still announce joiners to it
-  if (!state.joined) return
-  roomPeers.add(peerId)
-  closedRoomCalls.delete(peerId)
-  // A call kept through a temporary room loss is kept on rejoin: no second
-  // call is placed and its recovery notice clears
-  const surviving = calls.get(peerId)
-  if (surviving) {
-    clearError(`${surviving.call.connectionId}:waiting`)
-    return
+socket.on(
+  'user-connected',
+  (/** @type {string} */ peerId, /** @type {unknown} */ epoch) => {
+    // A page that considers itself outside the room must not call:
+    // stray membership can still announce joiners to it
+    if (!state.joined) return
+    const knownSession = memberSessions.get(peerId)
+    memberSessions.set(peerId, epoch)
+    roomPeers.add(peerId)
+    closedRoomCalls.delete(peerId)
+    const surviving = calls.get(peerId)
+    if (surviving && knownSession === epoch) {
+      // The same session announced again: the kept call is still its call,
+      // so no second call is placed and its recovery notice clears
+      clearError(`${surviving.call.connectionId}:waiting`)
+      return
+    }
+    if (surviving) {
+      // A rejoining member starts a new session, and its page closed every
+      // call when its room connection dropped: the kept call is one-sided.
+      // Retire it without a failure notice and place a fresh call.
+      clearError(`${surviving.call.connectionId}:waiting`)
+      removeCall(peerId)
+    }
+    const call = startCall(peerId)
+    if (!call) {
+      showError(
+        'Connection problem',
+        'The call to the person who just joined could not be started.'
+      )
+      return
+    }
+    addCall(call, { retry: true })
   }
-  const call = startCall(peerId)
-  if (!call) {
-    showError(
-      'Connection problem',
-      'The call to the person who just joined could not be started.'
-    )
-    return
-  }
-  addCall(call, { retry: true })
-})
+)
 
 socket.on(
   'user-disconnected',

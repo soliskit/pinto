@@ -47,6 +47,11 @@ export const closedRoomCalls = new Map()
 /** Member ids the server says are in the room; only these are called or answered */
 export const roomPeers = new Set()
 
+/** The join epoch the server announced for each member; a rejoined member
+ * carries a new epoch, so a kept call from its earlier session is known to
+ * be one-sided. @type {Map<string, unknown>} */
+export const memberSessions = new Map()
+
 /** Calls that arrived while the roster answer was still on its way */
 export const earlyCalls = /** @type {Call[]} */ ([])
 
