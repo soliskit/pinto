@@ -151,6 +151,8 @@ const JOIN_LIMIT_REASON =
 // knows; the browsers check what the description or candidate says.
 const SIGNAL_MAX_CHARS = 64 * 1024
 const CONNECTION_ID_RULE = /^[A-Za-z0-9_-]{1,64}$/
+const CONNECTION_ID_REASON =
+  'That id cannot join. Reload the page to start with a fresh one.'
 
 type Signal =
   | { type: 'offer' | 'answer'; connectionId: string; sdp: string }
@@ -196,6 +198,14 @@ io.on('connection', (socket: Socket) => {
     // a well-formed name outside the rule is refused with its reason below.
     if (typeof roomId !== 'string' || typeof userId !== 'string' || !userId) {
       console.error(`${socket.id} - join-room needs a roomId and userId`)
+      return
+    }
+    if (!CONNECTION_ID_RULE.test(userId)) {
+      // The rule matches the one signal relaying already holds ids to, so
+      // a joinable id can always be relayed, and a huge or control-carrying
+      // id never reaches a room, a broadcast or a log line
+      console.error(`${socket.id} - join-room refused: id outside the rule`)
+      answer?.(CONNECTION_ID_REASON)
       return
     }
     const room = roomId.trim().toLowerCase()
