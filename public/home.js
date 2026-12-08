@@ -79,12 +79,19 @@ function showTime() {
 /** @param {string[]} words */
 const pick = (words) => words[Math.floor(Math.random() * words.length)]
 
+// Six random hex digits, so two made-up names rarely match by chance
+const suffix = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(3)), (byte) =>
+    byte.toString(16).padStart(2, '0')
+  ).join('')
+
 showTime()
 setInterval(showTime, 1000)
 
 form.addEventListener('submit', (event) => {
   event.preventDefault()
   const name =
-    nameInput.value.trim().toLowerCase() || `${pick(ADJECTIVES)}-${pick(NOUNS)}`
+    nameInput.value.trim().toLowerCase() ||
+    `${pick(ADJECTIVES)}-${pick(NOUNS)}-${suffix()}`
   location.assign(`/room/${encodeURIComponent(name)}`)
 })
