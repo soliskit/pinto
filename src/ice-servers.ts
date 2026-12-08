@@ -39,6 +39,9 @@ async function fetchIceServers(
       {
         method: 'POST',
         headers: { Authorization: `Basic ${credentials}` },
+        // Ask for a one-hour token lifetime, so the credential and the
+        // refresh deadline below agree on how long it lasts
+        body: new URLSearchParams({ Ttl: '3600' }),
         signal: AbortSignal.timeout(5000)
       }
     )
@@ -61,11 +64,21 @@ async function fetchIceServers(
     if (servers.length === 0) {
       throw Error('Twilio returned no ICE servers')
     }
-    // TURN credentials expire after `ttl` seconds, so refresh at half of it
-    cache = { servers, expiresAt: performance.now() + Number(token.ttl) * 500 }
+    // TURN credentials expire after `ttl` seconds, so refresh at half of
+    // it. A missing or non-numeric ttl refreshes on a short fixed deadline
+    // instead of poisoning the deadline arithmetic with NaN.
+    const ttl = Number(token.ttl)
+    cache = {
+      servers,
+      expiresAt: performance.now() + (Number.isFinite(ttl) ? ttl * 500 : 30_000)
+    }
     return servers
   } catch (error) {
     console.error('Could not get ICE servers from Twilio', error)
+    // Calls keep working on the public STUN server while Twilio is
+    // unreachable, and caching the fallback briefly keeps a busy server
+    // from sending one upstream fetch per call
+    cache = { servers: PUBLIC_STUN, expiresAt: performance.now() + 60_000 }
     return PUBLIC_STUN
   }
 }

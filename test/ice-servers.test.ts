@@ -15,6 +15,7 @@ interface Outcome {
   fetchCalls: number
   firstUrl?: unknown
   firstInit?: { method?: string; headers?: unknown }
+  firstBody?: string
   errors: string[]
   elapsedMs?: number
   refreshedAfter?: string[]
@@ -86,6 +87,7 @@ void test('asks Twilio for a token and returns its STUN and TURN servers', () =>
   assert.deepEqual(init.headers, {
     Authorization: `Basic ${Buffer.from('AC123:token').toString('base64')}`
   })
+  assert.equal(out.firstBody, 'Ttl=3600')
   // The second call reused the cached servers
   assert.deepEqual(out.second, out.servers)
   assert.equal(out.fetchCalls, 1)
@@ -114,11 +116,12 @@ void test('falls back to STUN when Twilio answers with an error', () => {
     TWILIO_AUTH_TOKEN: 'wrong'
   })
   assert.deepEqual(out.servers, PUBLIC_STUN)
-  assert.equal(out.errors.length, 2)
+  assert.equal(out.errors.length, 1)
   assert.match(out.errors[0], /Could not get ICE servers from Twilio/)
   assert.match(out.errors[0], /Twilio responded with 401/)
-  // Failures are not cached, so the next call asks Twilio again
-  assert.equal(out.fetchCalls, 2)
+  // The fallback is cached briefly, so the next call reuses it
+  assert.deepEqual(out.second, PUBLIC_STUN)
+  assert.equal(out.fetchCalls, 1)
 })
 
 void test('falls back to STUN when Twilio cannot be reached', () => {
@@ -137,7 +140,25 @@ void test('an empty token answer falls back to the public STUN server', () => {
   })
   assert.deepEqual(out.servers, PUBLIC_STUN)
   assert.deepEqual(out.second, PUBLIC_STUN)
-  assert.equal(out.fetchCalls, 2)
+  assert.equal(out.fetchCalls, 1)
+})
+
+void test('a non-numeric token lifetime refreshes on a short fixed deadline', () => {
+  const out = run('nan-ttl', {
+    TWILIO_ACCOUNT_SID: 'AC123',
+    TWILIO_AUTH_TOKEN: 'token'
+  })
+  assert.deepEqual(out.servers, [
+    { urls: 'stun:global.stun.twilio.com:3478' },
+    {
+      urls: 'turn:global.turn.twilio.com:3478?transport=udp',
+      username: 'user',
+      credential: 'secret'
+    }
+  ])
+  // The next call right away still reuses the cached servers
+  assert.deepEqual(out.second, out.servers)
+  assert.equal(out.fetchCalls, 1)
 })
 
 void test(
