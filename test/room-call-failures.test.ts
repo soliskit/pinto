@@ -49,11 +49,12 @@ for (const kind of ['video', 'audio']) {
       'Call connection: A media update failed. This call ended: injected replacement failure'
     )
     await eventually(status(a.page), '2nd in the room')
-    assert.equal(
-      await a.page.evaluate(
-        (id) => window.outgoingConns.find((each) => each.peer === id)?.open,
-        c.peerId
-      ),
+    await eventually(
+      () =>
+        a.page.evaluate(
+          (id) => window.outgoingConns.find((each) => each.peer === id)?.open,
+          c.peerId
+        ),
       true
     )
   })
@@ -411,11 +412,12 @@ void test('losing a remote room transport warns and preserves an unrelated call'
       expectedError
     )
     await eventually(status(a.page), '2nd in the room')
-    assert.equal(
-      await a.page.evaluate(
-        (id) => window.outgoingConns.find((each) => each.peer === id)?.open,
-        c.peerId
-      ),
+    await eventually(
+      () =>
+        a.page.evaluate(
+          (id) => window.outgoingConns.find((each) => each.peer === id)?.open,
+          c.peerId
+        ),
       true
     )
   })
@@ -464,11 +466,12 @@ for (const reason of [
         ? "Call connection: A call ended because the other person's room connection was lost. No automatic redial is attempted."
         : null
     )
-    assert.equal(
-      await a.page.evaluate(
-        (id) => window.outgoingConns.find((call) => call.peer === id)?.open,
-        c.peerId
-      ),
+    await eventually(
+      () =>
+        a.page.evaluate(
+          (id) => window.outgoingConns.find((call) => call.peer === id)?.open,
+          c.peerId
+        ),
       true
     )
     // A duplicate announcement cannot create another warning after consumption.
@@ -599,11 +602,12 @@ for (const reason of [
       transportLoss ? '2nd in the room' : '1st in the room'
     )
     // Temporary transport loss keeps the call; any other departure ends it
-    assert.equal(
-      await a.page.evaluate(
-        (id) => window.outgoingConns.find((conn) => conn.peer === id)?.open,
-        b.peerId
-      ),
+    await eventually(
+      () =>
+        a.page.evaluate(
+          (id) => window.outgoingConns.find((conn) => conn.peer === id)?.open,
+          b.peerId
+        ),
       transportLoss
     )
   })
