@@ -109,7 +109,6 @@ async function withVerificationServer(fn) {
     cwd: root,
     env: {
       ...process.env,
-      KEY: '',
       TWILIO_ACCOUNT_SID: '',
       TWILIO_AUTH_TOKEN: '',
       PORT: String(port)

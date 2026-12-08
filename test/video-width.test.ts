@@ -7,7 +7,7 @@ import { launchBrowser, startServer, type Server } from './helpers.ts'
 // Two callers join a room at a 390px phone viewport while one sends a real
 // 400px-wide camera stream (a test-only getUserMedia hook returns a canvas
 // stream; audio requests still use Chrome's fake device). The witness for
-// issue #180 showed the 400px-wide remote tile overflowing its container and
+// pinto issue 180 showed the 400px-wide remote tile overflowing its container and
 // the document widening to 395px on a 390px viewport.
 
 let server: Server
@@ -133,7 +133,7 @@ void describe('Attendee video width (REQ 13)', () => {
 })
 
 void describe('Room name width (REQ 13)', () => {
-  // Issue #170: at a 360px phone viewport a long unbroken room name made
+  // Pinto issue 170: at a 360px phone viewport a long unbroken room name made
   // the page wider than the viewport. 40 letters is the longest name the
   // room-name rule lets join; 60 is the length the issue measured.
   for (const letters of [40, 60]) {

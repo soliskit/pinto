@@ -27,7 +27,6 @@ export async function startServer(
   const port = await freePort()
   const childEnv: NodeJS.ProcessEnv = {
     ...process.env,
-    KEY: '',
     TWILIO_ACCOUNT_SID: '',
     TWILIO_AUTH_TOKEN: '',
     // Browser tests run against shortened app timings; '' opts a test out.
