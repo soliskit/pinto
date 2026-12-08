@@ -9,7 +9,7 @@ import {
   selfVideo
 } from './room-elements.js'
 import { calls, state } from './room-state.js'
-import { showError } from './room-errors.js'
+import { clearError, showError } from './room-errors.js'
 import { removeCall } from './room-calls.js'
 
 const DEFAULT_PHOTO = '/no-video.svg'
@@ -248,7 +248,11 @@ export async function applyMic() {
   sendAudio(micTrack)
 }
 
-photo.addEventListener('load', drawPhoto)
+photo.addEventListener('load', () => {
+  // A photo that decodes ends the warning for one that did not
+  clearError('Photo')
+  drawPhoto()
+})
 
 photo.addEventListener('error', () => {
   showError(
