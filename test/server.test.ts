@@ -746,12 +746,14 @@ void describe('with the default settings', () => {
         'signal refused: not between room members',
         from
       )
+      // The first refusal on each connection is logged: a's two, the
+      // outsider's two and c's one sample down to one line each
       const refused = server
         .output()
         .slice(from)
         .split('\n')
         .filter((line) => line.includes('signal refused: not between'))
-      assert.equal(refused.length, 5)
+      assert.equal(refused.length, 3)
     })
 
     void test('a call setup message that is not well formed is refused and logged without its content', async () => {
@@ -790,12 +792,23 @@ void describe('with the default settings', () => {
       await eventually(() => Promise.resolve(atB.length), 1)
       assert.deepEqual(atB, [['bad-a', good]])
       const output = server.output().slice(from)
-      assert.equal(output.split('signal needs a sender').length - 1, 2)
-      assert.equal(
-        output.split('signal refused: not a call setup').length - 1,
-        12
-      )
+      // The first refusal is logged; the rest of this connection's flood
+      // is sampled away
+      assert.equal(output.split('signal needs a sender').length - 1, 1)
       assert.ok(!output.includes('has space'))
+    })
+
+    void test('refused call setup messages are logged on the first and then every hundredth', async () => {
+      const a = await connect()
+      await join(a.socket, 'flood-room', 'flood-a')
+      for (let i = 0; i < 100; i++) {
+        a.socket.emit('signal', 'flood-a', 'flood-b', null)
+      }
+      const count = () =>
+        server.output().split('signal refused: not a call setup message')
+          .length - 1
+      await eventually(() => Promise.resolve(count()), 2)
+      assert.equal(count(), 2)
     })
 
     void test('disconnecting removes every id the connection claimed', async () => {

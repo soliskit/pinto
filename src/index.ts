@@ -196,6 +196,17 @@ io.on('connection', (socket: Socket) => {
   // disconnects, so a count is exact
   let joinedIds = 0
 
+  // Refused call setup messages are logged the first time and then every
+  // hundredth time on this connection: a genuine mistake still shows up in
+  // the log, while a client flooding bad messages cannot flood the log
+  let refusedSignals = 0
+  const logRefusal = (line: string) => {
+    refusedSignals++
+    if (refusedSignals === 1 || refusedSignals % 100 === 0) {
+      console.error(`${socket.id} - ${line}`)
+    }
+  }
+
   socket.on('join-room', (roomId: unknown, userId: unknown, reply: unknown) => {
     const answer =
       typeof reply === 'function'
@@ -276,12 +287,12 @@ io.on('connection', (socket: Socket) => {
   // nobody learns who is or is not in a room they have not joined.
   socket.on('signal', (from: unknown, to: unknown, message: unknown) => {
     if (typeof from !== 'string' || typeof to !== 'string') {
-      console.error(`${socket.id} - signal needs a sender and a receiver`)
+      logRefusal('signal needs a sender and a receiver')
       return
     }
     const signal = readSignal(message)
     if (!signal) {
-      console.error(`${socket.id} - signal refused: not a call setup message`)
+      logRefusal('signal refused: not a call setup message')
       return
     }
     for (const members of rooms.values()) {
@@ -291,7 +302,7 @@ io.on('connection', (socket: Socket) => {
       io.to(receiver).emit('signal', from, signal)
       return
     }
-    console.error(`${socket.id} - signal refused: not between room members`)
+    logRefusal('signal refused: not between room members')
   })
 
   socket.on('disconnect', (reason) => {
