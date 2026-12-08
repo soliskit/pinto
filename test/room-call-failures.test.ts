@@ -222,9 +222,9 @@ void test('a late failed media update cannot end a replacement call', async () =
         new Promise((_resolve, reject) => {
           rejectUpdate = reject
         })
-      return async () => {
-        // The camera-off replacement is requested asynchronously, and
-        // coverage instrumentation slows the server side of that path
+      const requested = async () => {
+        // The camera replacement is requested after the capture is granted,
+        // and coverage instrumentation slows that path
         const deadline = Date.now() + 10_000
         while (rejectUpdate === null) {
           if (Date.now() > deadline) {
@@ -232,16 +232,26 @@ void test('a late failed media update cannot end a replacement call', async () =
           }
           await new Promise((resolve) => setTimeout(resolve, 20))
         }
-        rejectUpdate(Error('late old failure'))
+      }
+      return {
+        requested,
+        reject: () => {
+          rejectUpdate?.(Error('late old failure'))
+        }
       }
     })
     await a.page.click('#camera')
+    // Leave only after the replacement is pending, or Leave retires the
+    // capture before it ever asks for one
+    await rejectUpdate.evaluate((update) => update.requested())
     await a.page.click('#call')
     await eventually(status(b.page), '1st in the room')
     // B initiates the replacement call after A rejoins.
     await join(a)
     await eventually(status(a.page), '2nd in the room')
-    await rejectUpdate.evaluate((reject) => reject())
+    await rejectUpdate.evaluate((update) => {
+      update.reject()
+    })
     assert.equal((await controls(a.page)).error, null)
     assert.equal(await status(a.page)(), '2nd in the room')
     await rejectUpdate.dispose()
