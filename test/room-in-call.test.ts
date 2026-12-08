@@ -452,7 +452,15 @@ void describe('in a call', () => {
 
     // The page keeps trying for a while, then shows Join again
     await room.page.click('#call')
-    await eventually(() => controls(room.page), beforeJoining('taken'), 20_000)
+    await eventually(
+      () => controls(room.page),
+      {
+        ...beforeJoining('taken'),
+        error:
+          'Cannot join: The room still holds your earlier connection. It can take up to a minute to clear. Press Join to try again.'
+      },
+      20_000
+    )
     // The microphone the failed join captured is stopped again
     await eventually(
       async () => (await audioStates(room.page)()).every((s) => s === 'ended'),
@@ -629,7 +637,9 @@ void describe('in a call', () => {
         ...beforeJoining('gated-failed'),
         camera: 'Turn Off Camera',
         photoInput: false,
-        hint: ''
+        hint: '',
+        error:
+          'Cannot join: The room still holds your earlier connection. It can take up to a minute to clear. Press Join to try again.'
       },
       20_000
     )
