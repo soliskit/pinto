@@ -73,7 +73,7 @@
     {
       "shard": "index-148-171-a",
       "target": "index",
-      "mutate": "src/index.ts:159-182",
+      "mutate": "src/index.ts:159-186",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -87,7 +87,7 @@
     {
       "shard": "index-148-171-b",
       "target": "index",
-      "mutate": "src/index.ts:159-182",
+      "mutate": "src/index.ts:159-186",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -100,7 +100,7 @@
     {
       "shard": "index-172-264-a",
       "target": "index",
-      "mutate": "src/index.ts:183-287",
+      "mutate": "src/index.ts:187-303",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -112,7 +112,7 @@
     {
       "shard": "index-172-264-b",
       "target": "index",
-      "mutate": "src/index.ts:183-287",
+      "mutate": "src/index.ts:187-303",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -125,7 +125,7 @@
     {
       "shard": "index-172-264-c",
       "target": "index",
-      "mutate": "src/index.ts:183-287",
+      "mutate": "src/index.ts:187-303",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -139,20 +139,21 @@
     {
       "shard": "index-172-264-d",
       "target": "index",
-      "mutate": "src/index.ts:183-287",
+      "mutate": "src/index.ts:187-303",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45,
       "mutators": [
         "OptionalChaining",
         "ArrowFunction",
-        "UpdateOperator"
+        "UpdateOperator",
+        "AssignmentOperator"
       ]
     },
     {
       "shard": "index-265-296",
       "target": "index",
-      "mutate": "src/index.ts:288-319",
+      "mutate": "src/index.ts:304-335",
       "tests": "test/server.test.ts test/default-ports.test.ts test/port-validation.test.ts",
       "browser": "chromium",
       "timeout": 45
@@ -160,7 +161,7 @@
     {
       "shard": "room-admission-1-82",
       "target": "room-admission",
-      "mutate": "public/room-admission.js:1-82",
+      "mutate": "public/room-admission.js:1-83",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
@@ -168,7 +169,7 @@
     {
       "shard": "room-admission-83-123",
       "target": "room-admission",
-      "mutate": "public/room-admission.js:83-123",
+      "mutate": "public/room-admission.js:84-125",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
@@ -176,7 +177,7 @@
     {
       "shard": "room-admission-124-148",
       "target": "room-admission",
-      "mutate": "public/room-admission.js:124-148",
+      "mutate": "public/room-admission.js:126-150",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
@@ -184,7 +185,7 @@
     {
       "shard": "room-admission-149-293-a",
       "target": "room-admission",
-      "mutate": "public/room-admission.js:149-297",
+      "mutate": "public/room-admission.js:151-305",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -197,7 +198,7 @@
     {
       "shard": "room-admission-149-293-b",
       "target": "room-admission",
-      "mutate": "public/room-admission.js:149-297",
+      "mutate": "public/room-admission.js:151-305",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -210,7 +211,7 @@
     {
       "shard": "room-admission-149-293-c",
       "target": "room-admission",
-      "mutate": "public/room-admission.js:149-297",
+      "mutate": "public/room-admission.js:151-305",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -223,7 +224,7 @@
     {
       "shard": "room-admission-149-293-d",
       "target": "room-admission",
-      "mutate": "public/room-admission.js:149-297",
+      "mutate": "public/room-admission.js:151-305",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45,
@@ -235,7 +236,7 @@
     {
       "shard": "room-admission-294-318",
       "target": "room-admission",
-      "mutate": "public/room-admission.js:298-322",
+      "mutate": "public/room-admission.js:306-342",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
@@ -243,7 +244,7 @@
     {
       "shard": "room-admission-319-355",
       "target": "room-admission",
-      "mutate": "public/room-admission.js:323-359",
+      "mutate": "public/room-admission.js:343-379",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
@@ -636,7 +637,7 @@
     {
       "shard": "room-state-1-52",
       "target": "room-state",
-      "mutate": "public/room-state.js:1-52",
+      "mutate": "public/room-state.js:1-62",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
