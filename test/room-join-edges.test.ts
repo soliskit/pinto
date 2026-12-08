@@ -433,6 +433,33 @@ void test('a server acknowledgement suppressed at delivery fires the native ack 
   assert.equal(joins.length, 1)
 })
 
+void test('a Join refused on every attempt says why and offers Join again', async () => {
+  const room = await openRoom('stale-id-held')
+  const holder = io(ready(server, 'server').url, {
+    transports: ['websocket'],
+    forceNew: true
+  })
+  try {
+    await new Promise<void>((resolve) => {
+      holder.emit('join-room', room.name, room.peerId, () => {
+        resolve()
+      })
+    })
+    await room.page.click('#call')
+    await eventually(
+      async () => (await controls(room.page)).error,
+      'Cannot join: The room still holds your earlier connection. It can take up to a minute to clear. Press Join to try again.',
+      15_000
+    )
+    assert.equal(
+      (await controls(room.page)).status,
+      'Press Join to start the call'
+    )
+  } finally {
+    holder.close()
+  }
+})
+
 void test('the 41st call waiting for the roster answer is refused, with the reason shown', async () => {
   const room = await openRoom('early-cap', [heldJoinAnswer, recordRoomCalls])
   await join(room)
