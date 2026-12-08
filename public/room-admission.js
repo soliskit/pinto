@@ -28,6 +28,10 @@ import { clearError, showError } from './room-errors.js'
 import { callButton, errorBox } from './room-elements.js'
 import { selfId, socket } from './room-pairing.js'
 
+// The room connection's own error is keyed apart from other connection
+// problems, so a successful join clears it and nothing else
+const ROOM_LOST_KEY = 'room-connection'
+
 // Set when the room transport has spent its six attempts; a fresh Join
 // click re-opens it, and the next open connection clears it
 let roomTransportDead = false
@@ -127,7 +131,8 @@ socket.on('disconnect', () => {
   retireAdmission('lost')
   showError(
     'Connection problem',
-    'The connection to the room was lost. Press Join to rejoin.'
+    'The connection to the room was lost. Press Join to rejoin.',
+    ROOM_LOST_KEY
   )
 })
 
@@ -142,7 +147,8 @@ socket.io.on('reconnect_failed', () => {
     'Connection problem',
     state.socketOpened
       ? 'The connection to the room could not be restored. Press Join to try again.'
-      : 'The connection to the server could not be made. Reload the page to try again.'
+      : 'The connection to the server could not be made. Reload the page to try again.',
+    ROOM_LOST_KEY
   )
 })
 
@@ -238,6 +244,8 @@ callButton.addEventListener('click', () => {
             for (const peerId of members) roomPeers.add(peerId)
             state.rosterLoaded = true
             state.roomPhase = 'joined'
+            // The join worked, so the lost-connection warning is stale
+            clearError(ROOM_LOST_KEY)
             render()
             // Calls that beat the roster answer get decided now, each on
             // its own: one call that fails must not abandon the rest
