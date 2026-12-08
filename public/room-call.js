@@ -166,7 +166,7 @@ export class Call {
     const fail = () => {
       this.emit('error', {
         type: 'negotiation-failed',
-        message: `Negotiation of connection to ${this.peer} failed.`
+        message: 'Negotiation of the connection failed.'
       })
       this.close()
     }
