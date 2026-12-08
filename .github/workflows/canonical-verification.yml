@@ -19,10 +19,11 @@ jobs:
       matrix:
         suite: [fast, slow]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          persist-credentials: false
           ref: 7fbb6c26cd0d5cd053b2d6e50d9fd9fe47baac37
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: package.json
       - name: Install locked dependencies
