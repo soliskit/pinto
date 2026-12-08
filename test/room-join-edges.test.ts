@@ -381,6 +381,32 @@ void test('a room-socket loss mid-join retires the admission; the already-arrive
   assert.match(after.error ?? '', /connection to the room was lost/)
 })
 
+void test('a successful rejoin clears the lost-connection warning', async () => {
+  const room = await openRoom('rejoin-clears', [spyJoin])
+  const admit = async () => {
+    await room.page.waitForFunction(() => window.heldJoinAnswers.length === 1)
+    await room.page.evaluate(() => {
+      window.releaseJoinAnswer()
+    })
+    await eventually(
+      async () => (await controls(room.page)).status,
+      '1st in the room'
+    )
+  }
+  await join(room)
+  await admit()
+  await room.page.evaluate(() => {
+    window.roomSocket.io.engine.close()
+  })
+  await eventually(
+    async () => (await controls(room.page)).error,
+    'Connection problem: The connection to the room was lost. Press Join to rejoin.'
+  )
+  await room.page.click('#call')
+  await admit()
+  assert.equal((await controls(room.page)).error, null)
+})
+
 void test('a server acknowledgement suppressed at delivery fires the native ack timeout; only the retried join shows the confirmed admission', async () => {
   // The server's real answer arrives at the client but is dropped at
   // socket.io's ack dispatch, so the timeout the app armed with

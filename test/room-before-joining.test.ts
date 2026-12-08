@@ -207,4 +207,19 @@ void describe('before joining', () => {
     assert.deepEqual(await center(), ['black'])
     assert.deepEqual(errors, [])
   })
+
+  void test('a photo that decodes clears the warning for one that did not', async () => {
+    const { page } = await openRoom('photo-recovers')
+    await page.setInputFiles('#photo', {
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('not an image')
+    })
+    await eventually(
+      async () => (await controls(page)).error,
+      "Photo: Pinto can't show that photo: the file could not be decoded. The last photo shown stays on the call."
+    )
+    await page.setInputFiles('#photo', image('blue', 100, 50))
+    await eventually(async () => (await controls(page)).error, null)
+  })
 })
