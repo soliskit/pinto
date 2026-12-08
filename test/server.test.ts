@@ -480,6 +480,66 @@ void describe('with the default settings', () => {
       assert.deepEqual(roster, [])
     })
 
+    void test('join-room refuses an id outside the connection id rule, with a shown reason', async () => {
+      const c = await connect()
+      const refused = (await c.socket.emitWithAck(
+        'join-room',
+        'id-rule-room',
+        'not a valid id!'
+      )) as unknown
+      assert.equal(
+        refused,
+        'That id cannot join. Reload the page to start with a fresh one.'
+      )
+      await server.waitForOutput('join-room refused: id outside the rule')
+      // The refusal made no room entry: another connection joins it alone
+      const other = await connect()
+      const roster = (await other.socket.emitWithAck(
+        'join-room',
+        'id-rule-room',
+        'id-other'
+      )) as unknown
+      assert.deepEqual(roster, [])
+    })
+
+    void test('join-room refuses a newcomer past the room member limit, but lets a member rejoin', async () => {
+      const members = await Promise.all(Array.from({ length: 20 }, connect))
+      for (const [i, m] of members.entries()) {
+        const roster = (await m.socket.emitWithAck(
+          'join-room',
+          'crowded',
+          `member-${String(i)}`
+        )) as unknown
+        assert.ok(Array.isArray(roster), `join ${String(i)}`)
+      }
+      const newcomer = await connect()
+      const refused = (await newcomer.socket.emitWithAck(
+        'join-room',
+        'crowded',
+        'member-20'
+      )) as unknown
+      assert.equal(
+        refused,
+        'This room is full. Try again when someone has left.'
+      )
+      await server.waitForOutput('join-room refused: room is full')
+      // A member already in the room is not a newcomer: its repeat join
+      // is answered even while the room is full
+      const roster = (await members[0].socket.emitWithAck(
+        'join-room',
+        'crowded',
+        'member-0'
+      )) as unknown
+      assert.ok(Array.isArray(roster))
+      // Another room is unaffected
+      const elsewhere = (await newcomer.socket.emitWithAck(
+        'join-room',
+        'room-with-space',
+        'member-20'
+      )) as unknown
+      assert.deepEqual(elsewhere, [])
+    })
+
     void test('join-room trims and lowercases names before applying the rule', async () => {
       const [a, b] = await Promise.all([connect(), connect()])
       const roster = (await a.socket.emitWithAck(

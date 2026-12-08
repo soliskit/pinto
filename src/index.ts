@@ -146,6 +146,13 @@ const JOINS_PER_CONNECTION_MAX = 16
 const JOIN_LIMIT_REASON =
   'This connection has joined too many rooms or ids. Reload the page to start again.'
 
+// One room holds at most this many members. The page renders one call
+// panel per member, so past a small crowd the panels and their media
+// connections are the limit; the cap keeps a room usable instead of
+// letting it grow until every member's call degrades.
+const MEMBERS_PER_ROOM_MAX = 20
+const ROOM_FULL_REASON = 'This room is full. Try again when someone has left.'
+
 // Call setup messages the server passes between two members of one room.
 // It checks who is sending and where it goes, and keeps only the fields it
 // knows; the browsers check what the description or candidate says.
@@ -229,6 +236,13 @@ io.on('connection', (socket: Socket) => {
       return
     }
     const firstJoin = !members?.has(userId)
+    if (firstJoin && (members?.size ?? 0) >= MEMBERS_PER_ROOM_MAX) {
+      // A full room refuses newcomers but always lets a member rejoin:
+      // its id already has a seat, so firstJoin is false for it
+      console.error(`${socket.id} - join-room refused: room is full`)
+      answer?.(ROOM_FULL_REASON)
+      return
+    }
     if (firstJoin && joinedIds >= JOINS_PER_CONNECTION_MAX) {
       // The refusal carries the reason so a client can show it, like the
       // room-name refusal, and no room entry is created for it
