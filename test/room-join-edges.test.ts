@@ -465,25 +465,25 @@ void test('the 41st call waiting for the roster answer is refused, with the reas
   await join(room)
   await room.page.waitForFunction(() => window.heldJoinAnswers.length === 1)
 
-  // One socket joins as 41 members and each offers a call
-  const callers = io(ready(server, 'server').url, {
-    transports: ['websocket'],
-    forceNew: true
-  })
+  // 41 sockets each join as one member and each offers a call; one socket
+  // cannot hold that many ids
+  const sockets = Array.from({ length: 41 }, () =>
+    io(ready(server, 'server').url, {
+      transports: ['websocket'],
+      forceNew: true
+    })
+  )
   try {
-    const ids = Array.from(
-      { length: 41 },
-      (_, index) => `early-${String(index)}`
-    )
-    for (const id of ids) {
+    const ids = sockets.map((_, index) => `early-${String(index)}`)
+    for (const [index, id] of ids.entries()) {
       await new Promise<void>((resolve) => {
-        callers.emit('join-room', room.name, id, () => {
+        sockets[index].emit('join-room', room.name, id, () => {
           resolve()
         })
       })
     }
-    for (const id of ids.slice(0, 40)) {
-      callers.emit('signal', id, room.peerId, {
+    for (const [index, id] of ids.slice(0, 40).entries()) {
+      sockets[index].emit('signal', id, room.peerId, {
         type: 'offer',
         connectionId: `mc_${id}`,
         sdp: 'v=0'
@@ -495,7 +495,7 @@ void test('the 41st call waiting for the roster answer is refused, with the reas
     )
     assert.equal((await controls(room.page)).error, null)
 
-    callers.emit('signal', ids[40], room.peerId, {
+    sockets[40].emit('signal', ids[40], room.peerId, {
       type: 'offer',
       connectionId: 'mc_early-40',
       sdp: 'v=0'
@@ -505,6 +505,6 @@ void test('the 41st call waiting for the roster answer is refused, with the reas
       'Connection problem: A call was refused because too many calls are still waiting.'
     )
   } finally {
-    callers.disconnect()
+    for (const socket of sockets) socket.disconnect()
   }
 })
