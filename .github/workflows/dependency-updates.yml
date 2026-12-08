@@ -36,6 +36,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: package.json
@@ -54,7 +56,7 @@ jobs:
             echo "has_lock=false" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.pre.outputs.has_lock == 'true'
-        run: npm ci
+        run: npm ci --ignore-scripts
       - if: steps.pre.outputs.has_lock == 'true'
         run: npm audit --json > audit.json || true
 
@@ -62,6 +64,8 @@ jobs:
         if: steps.pre.outputs.has_lock == 'true'
         id: tracka
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "David Solis"
@@ -69,7 +73,7 @@ jobs:
           cp package-lock.json /tmp/lock-after.json   # placeholder; replaced if update changes anything
           BRANCH="maintenance/deps-$(date +%Y%m%d)-tree"
           git checkout -b "$BRANCH"
-          npm update --save=false --no-audit --no-fund
+          npm update --save=false --ignore-scripts --no-audit --no-fund
           if git diff --quiet package.json package-lock.json; then
             echo "no compatible updates anywhere in the tree"
             git checkout -
@@ -87,7 +91,7 @@ jobs:
           How: bare npm update with save disabled; greatest versions satisfying all
           declared ranges; package.json untouched; no constraint overridden
           Tags: None"
-          git push -f origin "$BRANCH"
+          .github/scripts/push-branch.sh "$BRANCH"
           git checkout -
 
       - name: Classify direct updates against registry dist-tags
@@ -124,9 +128,9 @@ jobs:
           probe_dir=$(mktemp -d)
           cd "$probe_dir"
           echo '{"name":"probe","version":"1.0.0","dependencies":{"is-number":"7.0.0"}}' > package.json
-          npm install is-number@7.0.0 --save-exact --no-audit --no-fund --loglevel=error
+          npm install is-number@7.0.0 --save-exact --ignore-scripts --no-audit --no-fund --loglevel=error
           node -e "process.exit(require('./package.json').dependencies['is-number']==='7.0.0'?0:1)"
-          npm install is-number@6.0.0 --save-prefix='~' --no-audit --no-fund --loglevel=error
+          npm install is-number@6.0.0 --save-prefix='~' --ignore-scripts --no-audit --no-fund --loglevel=error
           node -e "process.exit(require('./package.json').dependencies['is-number']==='~6.0.0'?0:1)"
           cd - >/dev/null
           echo "probe ok: npm $(npm --version) preserves declaration styles"
@@ -134,6 +138,8 @@ jobs:
       - name: Track B - same-major direct updates past declared ranges (exact pins)
         if: steps.pre.outputs.has_lock == 'true' && hashFiles('direct-same-major.txt') != ''
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ -s direct-same-major.txt ] || exit 0
@@ -151,9 +157,9 @@ jobs:
             pkg="${spec%@*}"; want="${spec##*@}"
             old=$(node -p "const p=require('./package.json'); (p.dependencies||{})['$pkg'] || (p.devDependencies||{})['$pkg'] || ''")
             case "$old" in
-              "~"*) npm install "$spec" --save-prefix='~' --no-audit --no-fund ; exp="~$want" ;;
-              "^"*) npm install "$spec" --save-prefix='^' --no-audit --no-fund ; exp="^$want" ;;
-              [0-9]*) npm install "$spec" --save-exact --no-audit --no-fund ; exp="$want" ;;
+              "~"*) npm install "$spec" --save-prefix='~' --ignore-scripts --no-audit --no-fund ; exp="~$want" ;;
+              "^"*) npm install "$spec" --save-prefix='^' --ignore-scripts --no-audit --no-fund ; exp="^$want" ;;
+              [0-9]*) npm install "$spec" --save-exact --ignore-scripts --no-audit --no-fund ; exp="$want" ;;
               *) echo "unsupported range style for $pkg: $old - needs review"; exit 1 ;;
             esac
             new=$(node -p "const p=require('./package.json'); (p.dependencies||{})['$pkg'] || (p.devDependencies||{})['$pkg'] || ''")
@@ -193,12 +199,14 @@ jobs:
           How: exact pinned installs computed from registry dist-tags;
           installed versions verified after install
           Tags: None"
-          git push -f origin "$BRANCH"
+          .github/scripts/push-branch.sh "$BRANCH"
           git checkout -
 
       - name: Track C - one branch per major direct update (exact pins)
         if: steps.pre.outputs.has_lock == 'true' && hashFiles('direct-major.txt') != ''
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [ -s direct-major.txt ] || exit 0
@@ -212,9 +220,9 @@ jobs:
             # Declaration style preserved exactly as in track B.
             old=$(node -p "const p=require('./package.json'); (p.dependencies||{})['$pkg'] || (p.devDependencies||{})['$pkg'] || ''")
             case "$old" in
-              "~"*) npm install "$spec" --save-prefix='~' --no-audit --no-fund ; exp="~$want" ;;
-              "^"*) npm install "$spec" --save-prefix='^' --no-audit --no-fund ; exp="^$want" ;;
-              [0-9]*) npm install "$spec" --save-exact --no-audit --no-fund ; exp="$want" ;;
+              "~"*) npm install "$spec" --save-prefix='~' --ignore-scripts --no-audit --no-fund ; exp="~$want" ;;
+              "^"*) npm install "$spec" --save-prefix='^' --ignore-scripts --no-audit --no-fund ; exp="^$want" ;;
+              [0-9]*) npm install "$spec" --save-exact --ignore-scripts --no-audit --no-fund ; exp="$want" ;;
               *) echo "unsupported range style for $pkg: $old - needs review"; exit 1 ;;
             esac
             new=$(node -p "const p=require('./package.json'); (p.dependencies||{})['$pkg'] || (p.devDependencies||{})['$pkg'] || ''")
@@ -251,7 +259,7 @@ jobs:
             # install fails (for example an installed package's declared peer range
             # excludes the new major), skip this candidate: publish no branch,
             # record the skip for the summary, and let a future run retry it.
-            if ! npm ci --no-audit --no-fund --loglevel=error; then
+            if ! npm ci --ignore-scripts --no-audit --no-fund --loglevel=error; then
               echo "skip: $spec - clean npm ci fails; not publishing branch"
               echo "$spec" >> skipped-major.txt
               git checkout -- package.json package-lock.json
@@ -265,7 +273,7 @@ jobs:
             Why: new major version available (daily inventory)
             How: exact pinned install $spec; installed version verified
             Tags: None"
-            git push -f origin "$BRANCH"
+            .github/scripts/push-branch.sh "$BRANCH"
             git checkout -
           done < direct-major.txt
 
