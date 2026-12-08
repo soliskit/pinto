@@ -467,7 +467,7 @@
     {
       "shard": "room-errors-1-36-a",
       "target": "room-errors",
-      "mutate": "public/room-errors.js:1-36",
+      "mutate": "public/room-errors.js:1-39",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
