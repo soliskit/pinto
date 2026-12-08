@@ -6,6 +6,7 @@
 // backslash-n.
 // The pass is a single replace over the unsafe code points.
 const LOG_UNSAFE =
+  // eslint-disable-next-line no-control-regex -- matching control code points is the point
   /[\x00-\x1f\\\x7f\x80-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/gu
 
 export function escapeLogId(id: string): string {

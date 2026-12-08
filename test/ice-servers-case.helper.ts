@@ -64,7 +64,8 @@ function stubFetch(impl: () => Promise<Response>): void {
     fetchCalls += 1
     firstUrl ??= url
     firstInit ??= init
-    firstBody ??= init?.body === undefined ? undefined : String(init.body)
+    firstBody ??=
+      init?.body instanceof URLSearchParams ? init.body.toString() : undefined
     return impl()
   }
 }
