@@ -139,12 +139,31 @@ if (killed === 0) {
   fail(`Zero-kill slice: ${ran.length.toString()} mutants run, none killed by a failing test - rollout stops`)
 }
 
+// Score floor: this slice's score must stay at or above its minimum in
+// .github/mutation-minimums.json, keyed by shard name. Killed and Timeout
+// count as caught; compile and runtime errors are left out, as Stryker does.
+// A shard with no entry fails, so a new shard cannot join without one.
+// Raise a minimum when tests improve; lowering one is not allowed.
+/** @type {unknown} */
+const minimums = JSON.parse(readFileSync('.github/mutation-minimums.json', 'utf8'))
+if (!isRecord(minimums)) fail('.github/mutation-minimums.json is not an object')
+const floor = minimums[shard.shard]
+if (typeof floor !== 'number') fail(`No minimum score for shard ${shard.shard} in .github/mutation-minimums.json`)
+const caught = ran.filter((m) => m.status === 'Killed' || m.status === 'Timeout').length
+const scored = ran.filter((m) => ['Killed', 'Timeout', 'Survived', 'NoCoverage'].includes(m.status)).length
+const score = scored === 0 ? 0 : (100 * caught) / scored
+if (score < floor) {
+  fail(`${shard.shard} mutation score ${score.toFixed(2)} is below its minimum ${floor.toString()}`)
+}
+
 /** @type {Record<string, number>} */
 const counts = {}
 for (const m of actual) counts[m.status] = (counts[m.status] ?? 0) + 1
 const survivors = ran.filter((m) => m.status === 'Survived' || m.status === 'NoCoverage')
 const lines = [
   `### ${shard.shard}: ${ran.length.toString()} mutants run, ${killed.toString()} killed`,
+  '',
+  `Score ${score.toFixed(2)} against a minimum of ${floor.toString()}.`,
   '',
   '| Status | Count |',
   '| --- | ---: |',
