@@ -306,5 +306,5 @@ jobs:
           NODE
             echo
             echo "### npm audit"
-            node -e 'const a=require("./audit.json"); console.log(JSON.stringify((a.metadata&&a.metadata.vulnerabilities)||{}, null, 1))' || true
+            node -e 'const a=require("./audit.json"); const v=a.metadata&&a.metadata.vulnerabilities; console.log(v?JSON.stringify(v, null, 1):"npm audit did not run, so there is no result to report")' || echo "npm audit did not run, so there is no result to report"
           } >> "$GITHUB_STEP_SUMMARY"

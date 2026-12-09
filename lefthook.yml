@@ -26,7 +26,7 @@ pre-commit:
     ruff-version:
       glob: '**/*.py'
       run: |
-        required=$(grep -rho 'ruff==[0-9.]*' .github/workflows | sort -u | head -1)
+        required=$(grep -rho 'ruff==[0-9.]*' .github/workflows | sort -u | head -1 | sed 's/^ruff==//')
         actual=$(ruff version | awk '{print $2}')
         if [ "$actual" != "$required" ]; then
           echo "repo requires ruff $required, you're on $actual"; exit 1
