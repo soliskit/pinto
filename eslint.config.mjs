@@ -64,13 +64,6 @@ export default defineConfig(
     }
   },
   {
-    // JS files no tsconfig covers get untyped rules only. Scoped by directory
-    // on purpose: a broad '**/*.js' block here would override the public
-    // block above, because in flat config later blocks win.
-    files: ['*.js', '*.mjs', 'scripts/**/*.js'],
-    extends: [tseslint.configs.disableTypeChecked]
-  },
-  {
     // Selected test helpers share the existing Node project.
     files: helperFiles,
     extends: [
