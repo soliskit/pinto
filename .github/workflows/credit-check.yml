@@ -47,4 +47,27 @@ jobs:
           BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           AFTER: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.event.after }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: python3 .github/scripts/identity_check.py "$BEFORE" "$AFTER" "origin/$DEFAULT_BRANCH"
+          BYLINE_REF: 5a10b3e1a1601dda1f2c136d3c1d99f17ca5746e
+          IDENTITY_CHECK_SHA256: ab36ff61ab6b8c4ae27af2f03a17f5da244cbb04292ca114fd510c895a391cc2
+          OWNER_IDENTITY_SHA256: 992ff84a26cd54ffe287a887f6554085a2276191e87f0878559d234ca30ef1da
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, os, pathlib, subprocess, sys, urllib.request
+          ref = os.environ['BYLINE_REF']
+          base = 'https://raw.githubusercontent.com/Soliskit-Studio/byline/' + ref + '/'
+          files = {'.github/scripts/identity_check.py': os.environ['IDENTITY_CHECK_SHA256'],
+                   'owner-identity.json': os.environ['OWNER_IDENTITY_SHA256']}
+          for path, expected in files.items():
+              with urllib.request.urlopen(base + path, timeout=30) as response:
+                  raw = response.read()
+              if hashlib.sha256(raw).hexdigest() != expected:
+                  sys.exit(path + ' hash mismatch at the pinned ref')
+              pathlib.Path(path.split('/')[-1]).write_bytes(raw)
+          result = subprocess.run(
+              [sys.executable, 'identity_check.py',
+               os.environ['BEFORE'], os.environ['AFTER'],
+               'origin/' + os.environ['DEFAULT_BRANCH']],
+              check=False)
+          sys.exit(result.returncode)
+          PY

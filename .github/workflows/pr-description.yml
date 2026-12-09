@@ -14,39 +14,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Load and run trusted base checker
+      - name: Run the pinned byline description gate
         env:
           GH_TOKEN: ${{ github.token }}
+          GATE_CHECK: description
+          BYLINE_REF: 5a10b3e1a1601dda1f2c136d3c1d99f17ca5746e
+          BYLINE_VERSION: gate-v2
+          GATE_LOADER_SHA256: a1505318a23badbe4dd7ab406eba5058a47e716935aa4f18e587836e468eefc3
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import json, os, pathlib, urllib.request
-          repo = os.environ['GITHUB_REPOSITORY']
-          with open(os.environ['GITHUB_EVENT_PATH']) as event_file:
-              event = json.load(event_file)
-          if event['pull_request']['base']['ref'] != 'main':
-              raise ValueError('Only main-target PRs are supported')
-          request = urllib.request.Request(
-              f'https://api.github.com/repos/{repo}/git/ref/heads/main',
-              headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
-                       'Accept': 'application/vnd.github+json'})
-          with urllib.request.urlopen(request, timeout=30) as response:
-              base = json.load(response)['object']['sha']
-          if len(base) != 40 or any(c not in '0123456789abcdef' for c in base):
-              raise ValueError('Invalid base SHA')
-          files = {
-              '.github/scripts/check_pr_description.py': 'check_pr_description.py',
-              '.github/scripts/run_check.py': 'run_check.py',
-              '.github/pull_request_template.md': 'pull_request_template.md',
-              '.github/credit-owner.json': 'credit-owner.json',
-          }
-          for source, destination in files.items():
-              request = urllib.request.Request(
-                  f'https://api.github.com/repos/{repo}/contents/{source}?ref={base}',
-                  headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
-                           'Accept': 'application/vnd.github.raw+json'})
-              with urllib.request.urlopen(request, timeout=30) as response:
-                  pathlib.Path(destination).write_bytes(response.read())
+          import hashlib, os, subprocess, sys, tempfile, urllib.request
+          url = ('https://raw.githubusercontent.com/Soliskit-Studio/byline/'
+                 + os.environ['BYLINE_REF'] + '/.github/scripts/gate_loader.py')
+          with urllib.request.urlopen(url, timeout=30) as response:
+              raw = response.read()
+          if hashlib.sha256(raw).hexdigest() != os.environ['GATE_LOADER_SHA256']:
+              sys.exit('gate loader hash mismatch at the pinned ref')
+          with tempfile.NamedTemporaryFile('wb', suffix='.py', delete=False) as handle:
+              handle.write(raw)
+              path = handle.name
+          sys.exit(subprocess.run([sys.executable, path], check=False).returncode)
           PY
-          python3 run_check.py
