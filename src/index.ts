@@ -268,9 +268,12 @@ io.on('connection', (socket: Socket) => {
     if (!members) {
       members = new Map()
       rooms.set(room, members)
-      roomEpochs.set(room, new Map())
     }
-    const epochs = roomEpochs.get(room) as Map<string, number>
+    let epochs = roomEpochs.get(room)
+    if (!epochs) {
+      epochs = new Map()
+      roomEpochs.set(room, epochs)
+    }
     let epoch = epochs.get(userId) ?? 0
     if (firstJoin) {
       epoch += 1

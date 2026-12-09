@@ -312,6 +312,21 @@ void describe('with the default settings', () => {
       ])
     })
 
+    void test('epochs die with their room, so an emptied room starts again at epoch 1', async () => {
+      const a = await connect()
+      await join(a.socket, 'epoch-emptied', 'peer-a')
+      a.socket.disconnect()
+      await server.waitForOutput('user: peer-a - left: epoch-emptied (')
+      const [b, c] = await Promise.all([connect(), connect()])
+      await join(b.socket, 'epoch-emptied', 'peer-a')
+      const roster = (await c.socket.emitWithAck(
+        'join-room',
+        'epoch-emptied',
+        'peer-c'
+      )) as unknown
+      assert.deepEqual(roster, [['peer-a', 1]])
+    })
+
     void test('leaving tells the room', async () => {
       const [a, b, c, d] = await Promise.all(Array.from({ length: 4 }, connect))
       await join(a.socket, 'three', 'peer-a')
