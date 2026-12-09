@@ -625,16 +625,17 @@ async function keptCallThenAnnounced(
   })
   if (!bFirst) await join(b)
   await eventually(status(a.page), '2nd in the room')
-  // Media flows over a's own call; when b was first, the call is b's to a
-  if (!bFirst)
-    await eventually(
-      () =>
-        a.page.evaluate(
-          (id) => window.outgoingStreams.some((each) => each.peer === id),
-          b.peerId
-        ),
-      true
-    )
+  // Media flows over a's own call; when b was first, a answers b's call
+  await eventually(
+    () =>
+      a.page.evaluate(
+        (id) =>
+          window.outgoingStreams.some((each) => each.peer === id) ||
+          window.answeredCalls.includes(id),
+        b.peerId
+      ),
+    true
+  )
   await a.page.evaluate((id) => {
     for (const listener of window.roomSocket.listeners('user-disconnected'))
       listener(id, 'ping timeout')
