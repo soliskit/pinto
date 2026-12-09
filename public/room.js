@@ -2,6 +2,7 @@
 // The room page entry: loads each module in order and starts the page.
 import './room-calls.js'
 import './room-media.js'
+import { configPromise } from './room-config.js'
 import { showError } from './room-errors.js'
 import { render } from './room-render.js'
 import { state } from './room-state.js'
@@ -18,3 +19,18 @@ if (!roomLockSupported) {
 }
 
 render()
+
+// The config request overlaps the first paint. Once it lands, Join can be
+// enabled; when it fails, the page-level reporter shows the same uncaught
+// initialization error as before and Join stays disabled.
+void (async () => {
+  await configPromise
+  state.configReady = true
+  render()
+})().catch((/** @type {unknown} */ error) => {
+  // Re-thrown asynchronously so the page-level reporter shows the same
+  // uncaught initialization error as before and Join stays disabled.
+  setTimeout(() => {
+    throw error
+  })
+})
