@@ -7,6 +7,13 @@ pre-commit:
         if git grep -Il --cached "$(printf '\r')" -- {staged_files}; then
           echo 'CRLF line endings found in the files above'; exit 1
         fi
+    node-version:
+      run: |
+        required=$(node -p "require('./package.json').engines.node")
+        actual=$(node -p "process.versions.node")
+        if [ "$actual" != "$required" ]; then
+          echo "repo requires Node $required, you're on v$actual"; exit 1
+        fi
     eslint:
       glob: '**/*.{js,mjs,cjs,ts,mts,cts,tsx}'
       run: ./node_modules/.bin/eslint -- {staged_files}
@@ -16,6 +23,14 @@ pre-commit:
     typecheck:
       # Whole project, once per commit: the type checker has no staged-files glob.
       run: npm run typecheck
+    ruff-version:
+      glob: '**/*.py'
+      run: |
+        required=$(grep -rho 'ruff==[0-9.]*' .github/workflows | sort -u | head -1)
+        actual=$(ruff version | awk '{print $2}')
+        if [ "$actual" != "$required" ]; then
+          echo "repo requires ruff $required, you're on $actual"; exit 1
+        fi
     python-lint:
       glob: '**/*.py'
       run: ruff check -- {staged_files}
@@ -28,3 +43,14 @@ commit-msg:
   commands:
     credit-message:
       run: python3 .credit-guard/hook_entry.py commit-msg {1}
+
+pre-push:
+  parallel: true
+  commands:
+    node-version:
+      run: |
+        required=$(node -p "require('./package.json').engines.node")
+        actual=$(node -p "process.versions.node")
+        if [ "$actual" != "$required" ]; then
+          echo "repo requires Node $required, you're on v$actual"; exit 1
+        fi
