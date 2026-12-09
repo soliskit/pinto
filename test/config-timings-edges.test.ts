@@ -256,3 +256,34 @@ void test('a page without crypto.randomUUID builds its id from random bytes', as
   })
   assert.equal(padded, '000102030405060708090a0b0c0d0e0f')
 })
+
+// Join waits for the server's settings: while the config answer is held the
+// page is rendered and the socket is open, yet Join stays disabled until the
+// answer lands.
+void test('Join stays disabled until the config answer lands', async (t) => {
+  const server = await startServer()
+  t.after(async () => {
+    await server.stop()
+  })
+  const browser = await launchBrowser()
+  t.after(() => browser.close())
+  const context = await browser.newContext({ baseURL: server.url })
+  context.setDefaultTimeout(10_000)
+  let release: () => void = () => undefined
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await context.route('**/config', async (route) => {
+    await held
+    await route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({ iceServers: [], timings: {} })
+    })
+  })
+  const page = await context.newPage()
+  await page.goto('/room/plain')
+  await sleep(1_000)
+  assert.equal(await page.locator('#call').isDisabled(), true)
+  release()
+  await page.locator('#call:enabled').waitFor()
+})
