@@ -15,7 +15,9 @@
  *   work from an older session is dropped on sight
  * - socketOpened: true once the room connection has opened for the first
  *   time; Join stays disabled until then
- * @type {{ cameraOn: boolean, muted: boolean, joined: boolean, rosterLoaded: boolean, joinSerial: number, roomEpoch: number, roomPhase: 'leave' | 'pending' | 'joined' | 'lost' | 'blocked' | 'unsupported', socketOpened: boolean }}
+ * - configReady: true once the server's connection settings landed; Join
+ *   stays disabled until then, so a failed config leaves Join disabled
+ * @type {{ cameraOn: boolean, muted: boolean, joined: boolean, rosterLoaded: boolean, joinSerial: number, roomEpoch: number, roomPhase: 'leave' | 'pending' | 'joined' | 'lost' | 'blocked' | 'unsupported', socketOpened: boolean, configReady: boolean }}
  */
 export const state = {
   cameraOn: false,
@@ -25,7 +27,8 @@ export const state = {
   joinSerial: 0,
   roomEpoch: 0,
   roomPhase: 'leave',
-  socketOpened: false
+  socketOpened: false,
+  configReady: false
 }
 
 // One final literal slash in the address is link formatting, not part of

@@ -58,6 +58,6 @@ void test('a malformed /config body keeps its original error, not the timeout wo
     20_000
   )
   const detail = await errorDetail(page)
-  assert.equal(detail, BAD_JSON_TEXT) // pre-change visible output, unchanged
+  assert.equal(detail, BAD_JSON_TEXT) // the real parse error now, not the sanitized text
   assert.equal(await joinEnabled(page), false)
 })

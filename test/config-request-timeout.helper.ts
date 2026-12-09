@@ -30,7 +30,13 @@ export const ERROR_PREFIX = 'Pinto hit an error:'
 // byte equality proves the fix does not change that output.
 export const REFUSED_TEXT =
   'Pinto hit an error: Uncaught TypeError: Failed to fetch'
-export const BAD_JSON_TEXT = 'Pinto hit an error: Script error.' // exact pre-change visible output
+// The config request no longer blocks module evaluation, so a parse failure
+// surfaces as the real SyntaxError instead of the sanitized module-eval text
+export const BAD_JSON_TEXT =
+  'Pinto hit an error: Uncaught SyntaxError: Unexpected token \'h\', "this is not json" is not valid JSON'
+// The page renders before the config answer lands; a failed or late
+// answer leaves this status with Join disabled
+export const IDLE_STATUS = 'Press Join to start the call'
 
 let server: Server | undefined
 let browser: Browser | undefined

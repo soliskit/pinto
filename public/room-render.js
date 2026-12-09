@@ -47,9 +47,10 @@ export function render() {
   removePhotoButton.hidden = state.cameraOn || !photo.src.startsWith('blob:')
   callButton.textContent = state.joined ? 'Leave' : 'Join'
   callButton.classList.toggle('end', state.joined)
-  // Joining waits for the room connection to open once; Leave never waits
+  // Joining waits for the room connection to open once and for the
+  // connection settings to land; Leave never waits
   callButton.disabled =
-    (!state.joined && !state.socketOpened) ||
+    (!state.joined && (!state.socketOpened || !state.configReady)) ||
     state.roomPhase === 'blocked' ||
     state.roomPhase === 'unsupported'
 }
