@@ -10,7 +10,7 @@
  */
 
 /** Candidates that arrive before the remote description are held, up to this many */
-export const MAX_HELD_CANDIDATES = 128
+const MAX_HELD_CANDIDATES = 128
 
 /** @typedef {(...args: any[]) => void} Listener */
 
