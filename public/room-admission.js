@@ -234,9 +234,13 @@ callButton.addEventListener('click', () => {
               // A join that never happened must not leave capture running
               stopCapture()
               for (const call of earlyCalls.splice(0)) retireCall(call)
+              // A request the server never answered says so; only a refusal
+              // means the room still holds the earlier connection
               showError(
                 'Cannot join',
-                'The room still holds your earlier connection. It can take up to a minute to clear. Press Join to try again.'
+                error
+                  ? 'The server did not answer the join request. Press Join to try again.'
+                  : 'The room still holds your earlier connection. It can take up to a minute to clear. Press Join to try again.'
               )
               render()
               return
@@ -244,8 +248,10 @@ callButton.addEventListener('click', () => {
             for (const peerId of members) roomPeers.add(peerId)
             state.rosterLoaded = true
             state.roomPhase = 'joined'
-            // The join worked, so the lost-connection warning is stale
+            // The join worked, so the lost-connection warning and any
+            // refusal notice from an earlier attempt are stale
             clearError(ROOM_LOST_KEY)
+            clearError('Cannot join')
             render()
             // Calls that beat the roster answer get decided now, each on
             // its own: one call that fails must not abandon the rest

@@ -486,6 +486,74 @@ void test('a Join refused on every attempt says why and offers Join again', asyn
   }
 })
 
+void test('a later admitted Join clears the refusal notice', async () => {
+  const room = await openRoom('refusal-clears')
+  const holder = io(ready(server, 'server').url, {
+    transports: ['websocket'],
+    forceNew: true
+  })
+  try {
+    await new Promise<void>((resolve) => {
+      holder.emit('join-room', room.name, room.peerId, () => {
+        resolve()
+      })
+    })
+    await room.page.click('#call')
+    await eventually(
+      async () => (await controls(room.page)).error,
+      'Cannot join: The room still holds your earlier connection. It can take up to a minute to clear. Press Join to try again.',
+      15_000
+    )
+  } finally {
+    holder.close()
+  }
+  // The holder is gone, so the next Join is admitted and the notice goes
+  await ready(server, 'server').waitForOutput(
+    `user: ${room.peerId} - left: ${room.name}`
+  )
+  await room.page.click('#call')
+  await eventually(
+    async () => (await controls(room.page)).heading,
+    'You are in refusal-clears',
+    15_000
+  )
+  assert.equal((await controls(room.page)).error, null)
+})
+
+// Every acknowledgement is dropped at socket.io's ack dispatch, so the
+// native ack timeout fires on each attempt and no answer ever reaches the app
+function dropEveryAck() {
+  let realIo: typeof import('socket.io-client').io
+  Object.defineProperty(window, 'io', {
+    configurable: true,
+    get() {
+      return (...args: Parameters<typeof import('socket.io-client').io>) => {
+        const socket = realIo(...args)
+        const dispatch = socket as unknown as { onack: () => void }
+        dispatch.onack = () => undefined
+        return socket
+      }
+    },
+    set(value: typeof import('socket.io-client').io) {
+      realIo = value
+    }
+  })
+}
+
+void test('a Join the server never answers says so instead of blaming a held connection', async () => {
+  const room = await openRoom('never-answered', [dropEveryAck])
+  await room.page.click('#call')
+  await eventually(
+    async () => (await controls(room.page)).error,
+    'Cannot join: The server did not answer the join request. Press Join to try again.',
+    20_000
+  )
+  assert.equal(
+    (await controls(room.page)).status,
+    'Press Join to start the call'
+  )
+})
+
 void test('the 41st call waiting for the roster answer is refused, with the reason shown', async () => {
   const room = await openRoom('early-cap', [heldJoinAnswer, recordRoomCalls])
   await join(room)
