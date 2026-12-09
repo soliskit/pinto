@@ -270,10 +270,11 @@ io.on('connection', (socket: Socket) => {
       rooms.set(room, members)
       roomEpochs.set(room, new Map())
     }
-    let epoch = roomEpochs.get(room)?.get(userId) ?? 0
+    const epochs = roomEpochs.get(room) as Map<string, number>
+    let epoch = epochs.get(userId) ?? 0
     if (firstJoin) {
       epoch += 1
-      roomEpochs.get(room)?.set(userId, epoch)
+      epochs.set(userId, epoch)
       joinedIds++
       console.log(
         `${socket.id} - user: ${escapeLogId(userId)} - joined: ${room}`
@@ -287,7 +288,7 @@ io.on('connection', (socket: Socket) => {
     answer?.(
       [...members.keys()]
         .filter((id) => id !== userId)
-        .map((id) => [id, roomEpochs.get(room)?.get(id) ?? 0])
+        .map((id) => [id, epochs.get(id)])
     )
     if (firstJoin) {
       socket.to(appRoom(room)).emit('user-connected', userId, epoch)
