@@ -150,6 +150,20 @@ void describe('before joining', () => {
     ])
     await eventually(small, ['blue', 'blue', 'nothing', 'nothing'])
 
+    // A tall photo shrinks to 48 by 288, so the height limits it too
+    await page.setInputFiles('#photo', image('red', 100, 600))
+    const tall = selfColors(page, [
+      [200, 150],
+      [177, 150],
+      [175, 150],
+      [225, 150],
+      [200, 7],
+      [200, 5]
+    ])
+    await eventually(tall, [
+      ...['red', 'red', 'nothing', 'nothing', 'red', 'nothing']
+    ])
+
     await page.click('#remove-photo')
     await eventually(placeholder, ['black', 'black', 'nothing'])
     assert.deepEqual(await controls(page), beforeJoining('photo'))
@@ -191,9 +205,13 @@ void describe('before joining', () => {
   })
 
   void test('a file that is not an image leaves the last picture', async () => {
-    const { page } = await openRoom('not an image')
+    const room = await openRoom('not an image')
+    const { page } = room
     const errors: Error[] = []
     page.on('pageerror', (error) => errors.push(error))
+    // The photo is only repainted in a call, so that is where a broken
+    // photo would show
+    await join(room)
     const center = selfColors(page, [[200, 150]])
     await eventually(center, ['black'])
 
