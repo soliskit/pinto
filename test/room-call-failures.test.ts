@@ -603,23 +603,38 @@ for (const reason of [
   })
 }
 
-void test('a call kept through transport loss retires when the member rejoins in a new session, and a fresh call is placed', async () => {
-  const a = await openRoom('loss-keeps-call', [heldJoinAnswer, recordRoomCalls])
-  const b = await openRoom('loss-keeps-call')
+/**
+ * Joins two members, loses the transport of b's call on a's page, announces b
+ * again with the given epoch and returns the open state of every call a placed
+ * to b after the announcement; b's own call to a is not among them.
+ * @param {string} name
+ * @param {boolean} bFirst whether b joins before a, so a learns b's epoch from the roster
+ * @param {number} epoch
+ */
+async function keptCallThenAnnounced(
+  name: string,
+  bFirst: boolean,
+  epoch: number
+) {
+  const a = await openRoom(name, [heldJoinAnswer, recordRoomCalls])
+  const b = await openRoom(name)
+  if (bFirst) await join(b)
   await join(a)
   await a.page.evaluate(() => {
     window.releaseJoinAnswer()
   })
-  await join(b)
+  if (!bFirst) await join(b)
   await eventually(status(a.page), '2nd in the room')
-  await eventually(
-    () =>
-      a.page.evaluate(
-        (id) => window.outgoingStreams.some((each) => each.peer === id),
-        b.peerId
-      ),
-    true
-  )
+  // Media flows over a's own call; when b was first, the call is b's to a
+  if (!bFirst)
+    await eventually(
+      () =>
+        a.page.evaluate(
+          (id) => window.outgoingStreams.some((each) => each.peer === id),
+          b.peerId
+        ),
+      true
+    )
   await a.page.evaluate((id) => {
     for (const listener of window.roomSocket.listeners('user-disconnected'))
       listener(id, 'ping timeout')
@@ -630,25 +645,47 @@ void test('a call kept through transport loss retires when the member rejoins in
     async () => (await controls(a.page)).error,
     'Call connection: A call was interrupted. Waiting for its connection to recover.'
   )
+  await a.page.evaluate(
+    ({ id, announced }) => {
+      for (const listener of window.roomSocket.listeners('user-connected'))
+        listener(id, announced)
+    },
+    { id: b.peerId, announced: epoch }
+  )
+  await eventually(status(a.page), '2nd in the room')
+  await eventually(async () => (await controls(a.page)).error, null)
+  return a.page.evaluate(
+    (id) =>
+      window.outgoingConns
+        .filter((conn) => conn.peer === id)
+        .map((conn) => conn.open),
+    b.peerId
+  )
+}
+
+void test('a call kept through transport loss retires when the member rejoins in a new session, and a fresh call is placed', async () => {
   // The member rejoins with the next join epoch: its page closed every
   // call when its room connection dropped, so the kept call is one-sided.
   // It retires without a failure notice and a fresh call is placed.
-  await a.page.evaluate((id) => {
-    for (const listener of window.roomSocket.listeners('user-connected'))
-      listener(id, 2)
-  }, b.peerId)
-  await eventually(status(a.page), '2nd in the room')
-  await eventually(async () => (await controls(a.page)).error, null)
-  await eventually(
-    () =>
-      a.page.evaluate(
-        (id) =>
-          window.outgoingConns
-            .filter((conn) => conn.peer === id)
-            .map((conn) => conn.open),
-        b.peerId
-      ),
-    [false, true]
+  assert.deepEqual(await keptCallThenAnnounced('loss-new-session', false, 2), [
+    false,
+    true
+  ])
+})
+
+void test('a call kept through transport loss survives the same session announced again', async () => {
+  // The epoch came from the member's own join announcement
+  assert.deepEqual(await keptCallThenAnnounced('loss-same-session', false, 1), [
+    true
+  ])
+})
+
+void test('a call kept through transport loss survives the same session when the roster named it', async () => {
+  // The epoch came from the roster answer, and the kept call is b's own, so
+  // a places no call to b
+  assert.deepEqual(
+    await keptCallThenAnnounced('loss-roster-session', true, 1),
+    []
   )
 })
 

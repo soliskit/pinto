@@ -173,7 +173,6 @@ callButton.addEventListener('click', () => {
     for (const peerId of calls.keys()) removeCall(peerId)
     closedRoomCalls.clear()
     roomPeers.clear()
-    memberSessions.clear()
     state.rosterLoaded = false
     for (const call of earlyCalls.splice(0)) retireCall(call)
     // Ending the call ends the camera and microphone capture too
@@ -335,13 +334,9 @@ socket.on(
       clearError(`${surviving.call.connectionId}:waiting`)
       return
     }
-    if (surviving) {
-      // A rejoining member starts a new session, and its page closed every
-      // call when its room connection dropped: the kept call is one-sided.
-      // Retire it without a failure notice and place a fresh call.
-      clearError(`${surviving.call.connectionId}:waiting`)
-      removeCall(peerId)
-    }
+    // A rejoining member starts a new session and its page closed every
+    // call when its room connection dropped: the kept call is one-sided, and
+    // adding the fresh call retires it without a failure notice
     const call = startCall(peerId)
     if (!call) {
       showError(
