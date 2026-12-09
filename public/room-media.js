@@ -261,11 +261,14 @@ photo.addEventListener('error', () => {
   )
 })
 
-// A canvas only produces frames when painted, so keep painting for peers
-// who join later. A track stopped from script fires no ended event, so the
-// same tick also looks for a camera or microphone that ended
+// A canvas only produces frames when painted, so keep painting while the
+// photo is on a call for peers who join later. A track stopped from script
+// fires no ended event, so the same tick also looks for a camera or
+// microphone that ended. Outside a room there is no peer and no capture, so
+// nothing ticks at all.
 setInterval(() => {
-  drawPhoto()
+  if (!state.joined) return
+  if (!state.cameraOn) drawPhoto()
   showEndedCamera()
   showEndedMic()
 }, PHOTO_REDRAW_INTERVAL_MS)
