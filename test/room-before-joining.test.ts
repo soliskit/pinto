@@ -245,4 +245,37 @@ void describe('before joining', () => {
     await page.setInputFiles('#photo', image('blue', 100, 50))
     await eventually(async () => (await controls(page)).error, null)
   })
+
+  void test('clearing the photo warning keeps a page error that is still showing', async () => {
+    const { page } = await openRoom('photo-keeps-page-error')
+    await page.evaluate(() => {
+      setTimeout(() => {
+        throw new Error('still broken')
+      })
+    })
+    const shown = () =>
+      page.evaluate(() => {
+        const box = document.getElementById('error') as HTMLElement
+        return box.hidden ? null : box.textContent
+      })
+    await eventually(
+      async () => (await shown())?.includes('still broken') ?? false,
+      true
+    )
+    await page.setInputFiles('#photo', {
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('not an image')
+    })
+    await eventually(
+      async () => (await shown())?.includes('Photo') ?? false,
+      true
+    )
+    await page.setInputFiles('#photo', image('blue', 100, 50))
+    await eventually(
+      async () => (await shown())?.includes('Photo') ?? true,
+      false
+    )
+    assert.match((await shown()) ?? '', /still broken/)
+  })
 })
