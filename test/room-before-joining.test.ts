@@ -34,9 +34,14 @@ void describe('before joining', () => {
     })
     assert.deepEqual(await audioStates(room.page)(), [])
 
-    // Joining muted captures no microphone
+    // Joining muted captures no microphone, and the one-second look for an
+    // ended microphone finds none without failing
+    const errors: Error[] = []
+    room.page.on('pageerror', (error) => errors.push(error))
     await join(room)
     assert.deepEqual(await audioStates(room.page)(), [])
+    await sleep(1_500)
+    assert.deepEqual(errors, [])
 
     // Unmute captures it, Mute stops it
     await room.page.click('#mute')
