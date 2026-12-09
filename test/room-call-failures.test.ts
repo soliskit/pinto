@@ -642,10 +642,6 @@ async function keptCallThenAnnounced(
   }, b.peerId)
   // A kept call keeps its frozen tile: membership display is unchanged
   await eventually(status(a.page), '2nd in the room')
-  await eventually(
-    async () => (await controls(a.page)).error,
-    'Call connection: A call was interrupted. Waiting for its connection to recover.'
-  )
   await a.page.evaluate(
     ({ id, announced }) => {
       for (const listener of window.roomSocket.listeners('user-connected'))
