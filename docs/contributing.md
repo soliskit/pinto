@@ -10,7 +10,7 @@ From this repository's root, opt in for this clone:
 git config --local commit.template .github/commit-template.txt
 ```
 
-This changes only this clone's `.git/config`. It is not automatic on clone and does not set a global preference. Run `git commit` without `-m` to open the editor with the template. Replace Subject and answer each field. Remove prompts and comments from the finished message. A command-line message, GitHub web commit or squash-merge editor can bypass the template; the writing standard still applies. No hook or commit-message gate is installed.
+This changes only this clone's `.git/config`. It is not automatic on clone and does not set a global preference. Run `git commit` without `-m` to open the editor with the template. Replace Subject and answer each field. Remove prompts and comments from the finished message. A command-line message, GitHub web commit or squash-merge editor can bypass the template; the writing standard still applies. `lefthook.yml` defines the repository's hooks, including a `commit-msg` hook that runs `.credit-guard/hook_entry.py commit-msg` (it needs python3). Install lefthook, which is a separate tool and not an npm dependency here, then run `lefthook install` once in this clone to turn the hooks on.
 
 To see the saved setting:
 

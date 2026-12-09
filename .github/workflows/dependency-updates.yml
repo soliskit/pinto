@@ -122,7 +122,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Empirical probe of this runner's npm (verified 2026-10-31 on npm
+          # Empirical probe of this runner's npm (verified on npm
           # 10.9.9, 11.20.0 and 12.2.0: --save-exact keeps exact pins,
           # --save-prefix keeps ~ or ^, bare install rewrites to caret).
           probe_dir=$(mktemp -d)

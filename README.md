@@ -125,7 +125,7 @@ npx playwright install chromium
 
 To use a Chromium you already have, set `CHROMIUM_PATH` to its executable.
 
-GitHub Actions runs type checks, lint and the regular suite on pushes to `main` and on pull requests. `.github/workflows/test.yml` also runs a WebKit trial of the home and element tests on main pushes only; it does not test camera or microphone calls. The slow workflow runs the three capture and call-access checks when `src/`, `public/` or `test/` changes, and always reports a result job.
+GitHub Actions runs type checks, lint and the regular suite on pushes to `main` and on pull requests. `.github/workflows/test.yml` also runs a WebKit trial of the home and element tests on pushes to `main`, the weekly schedule and manual runs, and is skipped on pull requests; it does not test camera or microphone calls. The slow workflow runs the three capture and call-access checks on every push to `main`, every pull request, a weekly schedule and manual runs, and always reports a result job.
 
 ## Scripts
 
