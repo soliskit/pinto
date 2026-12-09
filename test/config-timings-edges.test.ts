@@ -171,3 +171,88 @@ void test('a failed config response surfaces as an error', async (t) => {
     /Connection settings could not be loaded \(500\)\./
   )
 })
+
+// The socket opens with the fallback backoff so the first paint does not wait
+// for /config; the served timings must then replace that backoff on the live
+// connection manager, both the delay and its ceiling.
+void test('served transport timings replace the socket reconnect backoff', async (t) => {
+  const server = await startServer()
+  t.after(async () => {
+    await server.stop()
+  })
+  const browser = await launchBrowser()
+  t.after(() => browser.close())
+  const context = await browser.newContext({ baseURL: server.url })
+  context.setDefaultTimeout(10_000)
+  await context.route('**/config', async (route) => {
+    await route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        iceServers: [],
+        timings: { transportRetryDelayMs: 1234, transportRetryDelayMaxMs: 4321 }
+      })
+    })
+  })
+  const page = await context.newPage()
+  await page.goto('/room/plain')
+  // The module is already loaded by the page, so importing it by the same
+  // address returns the page's own socket
+  const backoff = async (): Promise<number[]> =>
+    await page.evaluate(async () => {
+      const address = '/room-pairing.js'
+      const loaded = (await import(address)) as {
+        socket: {
+          io: { reconnectionDelay(): number; reconnectionDelayMax(): number }
+        }
+      }
+      return [
+        loaded.socket.io.reconnectionDelay(),
+        loaded.socket.io.reconnectionDelayMax()
+      ]
+    })
+  await eventually(backoff, [1234, 4321], 5_000)
+})
+
+// A page that is not a secure context has no crypto.randomUUID; its id must
+// then come from the 32-hex-digit fallback, and the fallback must make a
+// fresh id every call.
+void test('a page without crypto.randomUUID builds its id from random bytes', async (t) => {
+  const server = await startServer()
+  t.after(async () => {
+    await server.stop()
+  })
+  const browser = await launchBrowser()
+  t.after(() => browser.close())
+  const context = await browser.newContext({ baseURL: server.url })
+  context.setDefaultTimeout(10_000)
+  await context.addInitScript(() => {
+    Object.defineProperty(crypto, 'randomUUID', { value: undefined })
+  })
+  const page = await context.newPage()
+  await page.goto('/room/plain')
+  const ids = await page.evaluate(async () => {
+    const address = '/room-pairing.js'
+    const loaded = (await import(address)) as {
+      selfId: string
+      randomId(): string
+    }
+    return [loaded.selfId, loaded.randomId(), loaded.randomId()]
+  })
+  for (const id of ids) {
+    assert.match(id, /^[0-9a-f]{32}$/)
+  }
+  assert.notEqual(ids[1], ids[2])
+  // Bytes below 16 must keep their leading zero, so the id is always 32 digits
+  const padded = await page.evaluate(async () => {
+    const address = '/room-pairing.js'
+    const loaded = (await import(address)) as { randomId(): string }
+    crypto.getRandomValues = ((bytes: Uint8Array) => {
+      bytes.forEach((_, index) => {
+        bytes[index] = index
+      })
+      return bytes
+    }) as typeof crypto.getRandomValues
+    return loaded.randomId()
+  })
+  assert.equal(padded, '000102030405060708090a0b0c0d0e0f')
+})
