@@ -99,7 +99,6 @@ function retireAdmission(phase) {
   for (const peerId of calls.keys()) removeCall(peerId)
   closedRoomCalls.clear()
   roomPeers.clear()
-  memberSessions.clear()
   state.rosterLoaded = false
   for (const call of earlyCalls.splice(0)) retireCall(call)
   // Ending the call ends the camera and microphone capture too
