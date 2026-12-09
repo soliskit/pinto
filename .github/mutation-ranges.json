@@ -411,7 +411,7 @@
     {
       "shard": "room-config-1-103-a",
       "target": "room-config",
-      "mutate": "public/room-config.js:1-97",
+      "mutate": "public/room-config.js:1-104",
       "mutators": [
         "ConditionalExpression"
       ],
@@ -422,7 +422,7 @@
     {
       "shard": "room-config-1-103-b",
       "target": "room-config",
-      "mutate": "public/room-config.js:1-97",
+      "mutate": "public/room-config.js:1-104",
       "mutators": [
         "StringLiteral"
       ],
@@ -433,7 +433,7 @@
     {
       "shard": "room-config-1-103-c",
       "target": "room-config",
-      "mutate": "public/room-config.js:1-97",
+      "mutate": "public/room-config.js:1-104",
       "mutators": [
         "BlockStatement",
         "EqualityOperator"
@@ -445,7 +445,7 @@
     {
       "shard": "room-config-1-103-d",
       "target": "room-config",
-      "mutate": "public/room-config.js:1-97",
+      "mutate": "public/room-config.js:1-104",
       "mutators": [
         "LogicalOperator",
         "BooleanLiteral",
@@ -620,7 +620,7 @@
     {
       "shard": "room-pairing-1-27",
       "target": "room-pairing",
-      "mutate": "public/room-pairing.js:1-27",
+      "mutate": "public/room-pairing.js:1-39",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
@@ -628,7 +628,7 @@
     {
       "shard": "room-render-1-55",
       "target": "room-render",
-      "mutate": "public/room-render.js:1-55",
+      "mutate": "public/room-render.js:1-56",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 75
@@ -636,7 +636,7 @@
     {
       "shard": "room-state-1-52",
       "target": "room-state",
-      "mutate": "public/room-state.js:1-52",
+      "mutate": "public/room-state.js:1-55",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
@@ -644,7 +644,7 @@
     {
       "shard": "room-1-20",
       "target": "room",
-      "mutate": "public/room.js:1-20",
+      "mutate": "public/room.js:1-36",
       "tests": "test/config-timings-edges.test.ts test/contrast.test.ts test/default-ports.test.ts test/room-before-joining.test.ts test/room-call-failures.test.ts test/room-camera-and-bundles.test.ts test/room-in-call.test.ts test/room-join-admission.test.ts test/room-join-edges.test.ts test/video-width.test.ts",
       "browser": "chromium",
       "timeout": 45
