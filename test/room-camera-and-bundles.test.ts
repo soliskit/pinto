@@ -236,3 +236,43 @@ void test('a camera turned off and on again is not taken for one that ended whil
   await eventually(() => showsCamera(room.page), { self: true, sent: [] })
   assert.equal(await room.page.textContent('#camera'), 'Turn Off Camera')
 })
+
+// Counts every canvas image draw on the page in a data attribute
+function countDraws() {
+  const prototype = CanvasRenderingContext2D.prototype
+  const draw = Reflect.get(prototype, 'drawImage') as (
+    this: CanvasRenderingContext2D,
+    ...args: unknown[]
+  ) => void
+  Object.defineProperty(prototype, 'drawImage', {
+    value(this: CanvasRenderingContext2D, ...args: unknown[]) {
+      const root = document.documentElement
+      root.dataset.draws = String(Number(root.dataset.draws ?? '0') + 1)
+      draw.apply(this, args)
+    }
+  })
+}
+
+void test('the photo repaint ticks only while a call can see it', async () => {
+  const room = await openRoom('photo-tick', countDraws)
+  const draws = () =>
+    room.page.evaluate(() => Number(document.documentElement.dataset.draws))
+
+  // Before joining nobody can see the photo, so nothing repaints it
+  await sleep(500)
+  const idle = await draws()
+  await sleep(2_500)
+  assert.equal(await draws(), idle)
+
+  // In a call with the camera off, the photo is repainted for later joiners
+  await join(room)
+  await eventually(async () => (await draws()) > idle, true, 4_000)
+
+  // With the camera on the photo is not what peers see, so it stays still
+  await room.page.click('#camera')
+  await eventually(() => showsCamera(room.page), { self: true, sent: [] })
+  await sleep(1_500)
+  const camera = await draws()
+  await sleep(2_500)
+  assert.equal(await draws(), camera)
+})
