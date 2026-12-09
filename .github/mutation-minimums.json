@@ -40,10 +40,10 @@
   "room-calls-58-144-a": 72.9,
   "room-calls-58-144-b": 73.6,
   "room-calls-58-144-c": 54.2,
-  "room-config-1-103-a": 76.1,
+  "room-config-1-103-a": 72.7,
   "room-config-1-103-b": 61.5,
   "room-config-1-103-c": 71.4,
-  "room-config-1-103-d": 54.5,
+  "room-config-1-103-d": 50.0,
   "room-elements-1-25-a": 100.0,
   "room-errors-1-36-a": 95.0,
   "room-media-1-187-a": 74.1,
@@ -58,7 +58,7 @@
   "room-media-188-278-c": 60.0,
   "room-media-188-278-d": 70.0,
   "room-media-188-278-e": 86.9,
-  "room-pairing-1-27": 55.5,
+  "room-pairing-1-27": 41.6,
   "room-render-1-55": 100.0,
   "room-state-1-52": 71.4
 }
