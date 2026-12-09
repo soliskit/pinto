@@ -540,6 +540,49 @@ void describe('with the default settings', () => {
       assert.deepEqual(elsewhere, [])
     })
 
+    void test('a refused join-room sent without an answer callback is logged and leaves the server working', async () => {
+      const refusal = (id: string | undefined, reason: string) =>
+        `${String(id)} - join-room refused: ${reason}`
+      const [a, other, capped, newcomer, ...members] = await Promise.all(
+        Array.from({ length: 24 }, connect)
+      )
+
+      // An id outside the connection id rule
+      a.socket.emit('join-room', 'noack-rule', 'not a valid id!')
+      await server.waitForOutput(refusal(a.socket.id, 'id outside the rule'))
+
+      // An id a second connection already holds in the room
+      await join(a.socket, 'noack-dup', 'noack-a')
+      other.socket.emit('join-room', 'noack-dup', 'noack-a')
+      await server.waitForOutput(refusal(other.socket.id, 'id already in room'))
+
+      // A new id past the per-connection cap
+      for (let i = 0; i < 16; i++) {
+        await join(
+          capped.socket,
+          `noack-cap-${String(i % 4)}`,
+          `noack-${String(i)}`
+        )
+      }
+      capped.socket.emit('join-room', 'noack-cap-fresh', 'noack-16')
+      await server.waitForOutput(refusal(capped.socket.id, 'too many ids'))
+
+      // A newcomer to a full room
+      for (const [i, m] of members.entries()) {
+        await join(m.socket, 'noack-crowd', `noack-member-${String(i)}`)
+      }
+      newcomer.socket.emit('join-room', 'noack-crowd', 'noack-member-21')
+      await server.waitForOutput(refusal(newcomer.socket.id, 'room is full'))
+
+      // Every refusal ran to its end: the connections still get answers
+      const roster = (await newcomer.socket.emitWithAck(
+        'join-room',
+        'noack-after',
+        'noack-after-id'
+      )) as unknown
+      assert.deepEqual(roster, [])
+    })
+
     void test('join-room trims and lowercases names before applying the rule', async () => {
       const [a, b] = await Promise.all([connect(), connect()])
       const roster = (await a.socket.emitWithAck(
