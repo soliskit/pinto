@@ -29,6 +29,21 @@ import {
   withoutCamera
 } from './room-fixtures.ts'
 
+/** Opens the room page at an address the server would refuse, by serving the page of another room there */
+async function pageServedAt(path: string) {
+  const page = await newPage()
+  await page.route(
+    (url) => url.pathname === path,
+    async (route) => {
+      const stand = new URL('/room/stand-in', route.request().url()).href
+      await route.fulfill({ response: await route.fetch({ url: stand }) })
+    }
+  )
+  await page.goto(path)
+  await page.locator('#call:enabled').waitFor()
+  return page
+}
+
 void describe('in a call', () => {
   void test('Join joins the room, and Leave leaves it', async () => {
     const room = await openRoom('solo')
@@ -46,6 +61,69 @@ void describe('in a call', () => {
       `user: ${room.peerId} - left: solo`,
       from
     )
+  })
+
+  // The server refuses these addresses before the page opens, so the page
+  // is served at the address by a route. This keeps the page's own handling
+  // of a refusal reason checked, as a raw Socket.IO client would meet it.
+  void test('a room name outside the room-name rule is refused with a shown reason', async () => {
+    const page = await pageServedAt('/room/bad%2Fname')
+    await page.click('#call')
+    await page
+      .locator('#error', {
+        hasText:
+          'Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
+      })
+      .waitFor()
+    // The reason-carrying refusal is not retried: one refusal, not a storm
+    await sleep(2_500)
+    const refusals = ready(server, 'server')
+      .output()
+      .match(/refused: name outside the rule/g)
+    assert.equal(refusals?.length, 1)
+    // Back to not joined, with Join available and the reason shown
+    assert.deepEqual(await controls(page), {
+      ...beforeJoining('bad/name'),
+      error:
+        'Cannot join: Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
+    })
+  })
+
+  void test('an encoded slash at the end of the address is still refused with a shown reason', async () => {
+    // %2F is not link formatting: the name 'garden/' breaks the rule
+    const page = await pageServedAt('/room/garden%2F')
+
+    await page.click('#call')
+    await page
+      .locator('#error', {
+        hasText:
+          'Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
+      })
+      .waitFor()
+    assert.deepEqual(await controls(page), {
+      ...beforeJoining('garden/'),
+      error:
+        'Cannot join: Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
+    })
+  })
+
+  void test('an encoded slash inside the address is refused, not folded into the name', async () => {
+    // Only a trailing literal slash is link formatting; the decoded name
+    // 'a/b' keeps its interior slash and breaks the room-name rule
+    const page = await pageServedAt('/room/a%2Fb')
+
+    await page.click('#call')
+    await page
+      .locator('#error', {
+        hasText:
+          'Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
+      })
+      .waitFor()
+    assert.deepEqual(await controls(page), {
+      ...beforeJoining('a/b'),
+      error:
+        'Cannot join: Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
+    })
   })
 
   void test('a trailing slash in the room address opens the same room', async () => {
