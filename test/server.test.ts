@@ -30,8 +30,8 @@ void describe('with the default settings', () => {
       )
     })
 
-    void test('serves the room page for any room name', async () => {
-      for (const path of ['/room/lobby', '/room/Team%20%231%2F%C3%BC']) {
+    void test('serves the room page for any name inside the rule', async () => {
+      for (const path of ['/room/lobby', '/room/Team%201-b']) {
         const response = await get(path)
         assert.equal(response.status, 200, path)
         assert.match(

@@ -54,6 +54,42 @@ void describe('room-name refusal at the server edge', () => {
     assert.match(response.body, /".." is not a valid room name/)
   })
 
+  void test('a room name outside the rule is refused with its reason before the page opens', async () => {
+    const reason =
+      'Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
+    for (const address of [
+      "/room/bob's%20room",
+      '/room/bad%2Fname',
+      '/room/garden%2F',
+      '/room/a/b',
+      '/room/caf%C3%A9',
+      '/room/%20%20',
+      '/room/',
+      `/room/${'a'.repeat(41)}`,
+      '/ROOM/bad%2Fname?x=1'
+    ]) {
+      const response = await rawGet(server, address)
+      assert.equal(response.status, 404, address)
+      assert.equal(response.body, reason, address)
+      assert.match(String(response.headers['content-type']), /^text\/plain/)
+    }
+  })
+
+  void test('a room name inside the rule still opens the room page', async () => {
+    for (const address of [
+      '/room/garden',
+      '/room/garden/',
+      '/room/my%20room?x=1',
+      '/room/Garden-1',
+      `/room/${'a'.repeat(40)}`,
+      '/room/%20garden%20'
+    ]) {
+      const response = await rawGet(server, address)
+      assert.equal(response.status, 200, address)
+      assert.match(response.body, /<title>/i, address)
+    }
+  })
+
   void test('a malformed escape gets a plain 400 with no error text', async () => {
     for (const address of [
       '/room/%E0%A4%A',
@@ -81,8 +117,6 @@ void describe('page addresses', () => {
       '/',
       '/index.html',
       '//index.html',
-      '/room/..%2findex.html',
-      '/room/..%2Findex.html',
       '/%69ndex.html',
       '/room/lobby'
     ]) {
@@ -115,10 +149,10 @@ void describe('page addresses', () => {
     }
   })
 
-  void test('a room name that only looks like the file name still reaches the room page', async () => {
+  void test('a room name that only looks like the file name is refused as a bad name', async () => {
     const response = await rawGet(server, '/room/room.html')
-    assert.equal(response.status, 200)
-    assert.match(response.body, /<title>/)
+    assert.equal(response.status, 404)
+    assert.match(response.body, /^Room names can use letters/)
   })
 
   void test('an upper-case page file name answers without a path in the body', async () => {

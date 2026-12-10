@@ -18,8 +18,8 @@ import {
 
 void describe('before joining', () => {
   void test('shows the room name and lets you join', async () => {
-    const { page } = await openRoom('Team #1/ü')
-    assert.deepEqual(await controls(page), beforeJoining('Team #1/ü'))
+    const { page } = await openRoom('Team 1-b')
+    assert.deepEqual(await controls(page), beforeJoining('Team 1-b'))
     assert.deepEqual(await showsCamera(page), { self: false, sent: [] })
   })
 

@@ -48,29 +48,6 @@ void describe('in a call', () => {
     )
   })
 
-  void test('a room name outside the room-name rule is refused with a shown reason', async () => {
-    const room = await openRoom('bad/name')
-    await room.page.click('#call')
-    await room.page
-      .locator('#error', {
-        hasText:
-          'Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
-      })
-      .waitFor()
-    // The reason-carrying refusal is not retried: one refusal, not a storm
-    await sleep(2_500)
-    const refusals = ready(server, 'server')
-      .output()
-      .match(/refused: name outside the rule/g)
-    assert.equal(refusals?.length, 1)
-    // Back to not joined, with Join available and the reason shown
-    assert.deepEqual(await controls(room.page), {
-      ...beforeJoining('bad/name'),
-      error:
-        'Cannot join: Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
-    })
-  })
-
   void test('a trailing slash in the room address opens the same room', async () => {
     // A copied link can carry one final slash; openRoom cannot navigate
     // to one (it encodes the whole name), so this test navigates directly
@@ -93,47 +70,6 @@ void describe('in a call', () => {
     )
     // The status settles after admission; poll instead of racing the render
     await eventually(() => controls(page), inCall('garden', '1st in the room'))
-  })
-
-  void test('an encoded slash at the end of the address is still refused with a shown reason', async () => {
-    // %2F is not link formatting: the name 'garden/' breaks the rule
-    const page = await newPage()
-    await page.goto('/room/garden%2F')
-    await page.locator('#call:enabled').waitFor()
-
-    await page.click('#call')
-    await page
-      .locator('#error', {
-        hasText:
-          'Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
-      })
-      .waitFor()
-    assert.deepEqual(await controls(page), {
-      ...beforeJoining('garden/'),
-      error:
-        'Cannot join: Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
-    })
-  })
-
-  void test('an encoded slash inside the address is refused, not folded into the name', async () => {
-    // Only a trailing literal slash is link formatting; the decoded name
-    // 'a/b' keeps its interior slash and breaks the room-name rule
-    const page = await newPage()
-    await page.goto('/room/a%2Fb')
-    await page.locator('#call:enabled').waitFor()
-
-    await page.click('#call')
-    await page
-      .locator('#error', {
-        hasText:
-          'Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
-      })
-      .waitFor()
-    assert.deepEqual(await controls(page), {
-      ...beforeJoining('a/b'),
-      error:
-        'Cannot join: Room names can use letters (A-Z), numbers, spaces and dashes, up to 40 characters.'
-    })
   })
 
   void test('the stream offered to a member carries one video and one audio track', async () => {

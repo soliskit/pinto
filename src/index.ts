@@ -91,6 +91,20 @@ app.use((req, res, next) => {
     res.redirect('/')
     return
   }
+  // Any other name outside the room-name rule is refused here as well, so
+  // the page never opens and asks for the microphone before a refusal. The
+  // name is read the way the page reads it: one final literal slash is link
+  // formatting, an encoded slash stays in the name
+  const roomAddress = /^\/room\/(.*)$/i.exec(req.originalUrl.split('?')[0])
+  if (
+    roomAddress &&
+    !ROOM_NAME_RULE.test(
+      decodeURIComponent(roomAddress[1].replace(/\/$/, '')).trim().toLowerCase()
+    )
+  ) {
+    res.status(404).type('text').send(ROOM_NAME_REASON)
+    return
+  }
   next()
 })
 // Every page the static handler serves, however its address is written,
