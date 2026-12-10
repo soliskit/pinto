@@ -35,5 +35,7 @@ export function clearError(/** @type {string} */ key) {
   if (!entry) return
   entry.heading.parentElement?.remove()
   errorEntries.delete(key)
-  errorBox.hidden = errorEntries.size === 0
+  // The box also holds a page error that page-error.js added, so it hides
+  // only when nothing at all is left in it
+  errorBox.hidden = errorBox.childElementCount === 0
 }
