@@ -135,8 +135,9 @@ void describe('Attendee video width (REQ 13)', () => {
 void describe('Room name width (REQ 13)', () => {
   // Pinto issue 170: at a 360px phone viewport a long unbroken room name made
   // the page wider than the viewport. 40 letters is the longest name the
-  // room-name rule lets join; 60 is the length the issue measured.
-  for (const letters of [40, 60]) {
+  // room-name rule lets join, and the server refuses longer names before
+  // the page opens.
+  for (const letters of [40]) {
     void test(`a ${String(letters)}-letter unbroken room name wraps instead of widening a 360px page`, async () => {
       const name = 'w'.repeat(letters)
       const context = await browser.newContext({
