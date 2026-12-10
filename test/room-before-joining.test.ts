@@ -246,6 +246,23 @@ void describe('before joining', () => {
     await eventually(async () => (await controls(page)).error, null)
   })
 
+  void test('a photo warning that was cleared shows again for the next bad photo', async () => {
+    const { page } = await openRoom('photo-warns-twice')
+    const bad = {
+      name: 'notes.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('not an image')
+    }
+    const warning =
+      "Photo: Pinto can't show that photo: the file could not be decoded. The last photo shown stays on the call."
+    await page.setInputFiles('#photo', bad)
+    await eventually(async () => (await controls(page)).error, warning)
+    await page.setInputFiles('#photo', image('blue', 100, 50))
+    await eventually(async () => (await controls(page)).error, null)
+    await page.setInputFiles('#photo', bad)
+    await eventually(async () => (await controls(page)).error, warning)
+  })
+
   void test('clearing the photo warning keeps a page error that is still showing', async () => {
     const { page } = await openRoom('photo-keeps-page-error')
     await page.evaluate(() => {
