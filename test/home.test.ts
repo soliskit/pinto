@@ -105,10 +105,17 @@ void describe('room name form', () => {
 
   void test('encodes the room name, and the room page decodes it', async () => {
     const page = await openHome()
+    const path = await open(page, 'Team 1', 'click')
+    assert.equal(path, '/room/team%201')
+    await page.locator('#title', { hasText: 'Join team' }).waitFor()
+    assert.equal(await page.textContent('#title'), 'Join team 1')
+  })
+
+  void test('encodes a name outside the room name rule, which the server then refuses', async () => {
+    const page = await openHome()
     const path = await open(page, 'Team #1/Ü', 'click')
     assert.equal(path, '/room/team%20%231%2F%C3%BC')
-    await page.locator('#title', { hasText: 'Join team' }).waitFor()
-    assert.equal(await page.textContent('#title'), 'Join team #1/ü')
+    await page.getByText('Room names can use letters (A-Z)').waitFor()
   })
 
   void test('makes up a room name when none is typed', async () => {
