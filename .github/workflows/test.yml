@@ -57,6 +57,8 @@ jobs:
       - run: pip install ruff==0.17.4
       - run: ruff check .
       - run: ruff format --check .
+      - name: Test the gate scripts
+        run: python3 -m unittest discover -s .github/scripts -p 'test_*.py'
       - run: npm run typecheck
       - run: npm run lint
       - name: Allow unprivileged low-port binds for the default-port probe
