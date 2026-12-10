@@ -83,6 +83,13 @@ void test('a photo that decodes clears only the photo warning, not a page error'
   await eventually(headings, ['Page error', 'Photo'], 20_000)
   await page.setInputFiles('#photo', image('blue', 100, 50))
   await eventually(headings, ['Page error'], 20_000)
+  // The cleared warning can show again
+  await page.setInputFiles('#photo', {
+    name: 'notes.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('not an image')
+  })
+  await eventually(headings, ['Page error', 'Photo'], 20_000)
   assert.equal(
     await page.evaluate(
       () => (document.getElementById('error') as HTMLElement).hidden
