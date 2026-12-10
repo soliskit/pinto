@@ -118,7 +118,10 @@ void describe('page addresses', () => {
       '/index.html',
       '//index.html',
       '/%69ndex.html',
-      '/room/lobby'
+      '/room/lobby',
+      '/room/%6Cobby',
+      '/room/lobby/',
+      '/ROOM/lobby'
     ]) {
       const response = await rawGet(server, path)
       assert.equal(response.status, 200, path)
@@ -149,7 +152,13 @@ void describe('page addresses', () => {
     }
   })
 
-  void test('a room name that only looks like the file name is refused as a bad name', async () => {
+  void test('a room name that only looks like the file name still reaches the room page', async () => {
+    const response = await rawGet(server, '/room/room-html')
+    assert.equal(response.status, 200)
+    assert.match(response.body, /<title>/)
+  })
+
+  void test('a room name with a dot is refused as a bad name', async () => {
     const response = await rawGet(server, '/room/room.html')
     assert.equal(response.status, 404)
     assert.match(response.body, /^Room names can use letters/)

@@ -134,15 +134,19 @@ void describe('Attendee video width (REQ 13)', () => {
 
 void describe('Room name width (REQ 13)', () => {
   // Pinto issue 170: at a 360px phone viewport a long unbroken room name made
-  // the page wider than the viewport. 40 letters is the longest name the
-  // room-name rule lets join, and the server refuses longer names before
-  // the page opens.
-  for (const letters of [40]) {
-    void test(`a ${String(letters)}-letter unbroken room name wraps instead of widening a 360px page`, async () => {
+  // the page wider than the viewport. The issue measured 60 letters. The
+  // server refuses names over 40 letters before the page opens, so the same
+  // pressure is made with the longest name the rule allows on a narrower
+  // page: 40 letters on 240px is the same ratio as 60 letters on 360px.
+  for (const [letters, width] of [
+    [40, 360],
+    [40, 240]
+  ]) {
+    void test(`a ${String(letters)}-letter unbroken room name wraps instead of widening a ${String(width)}px page`, async () => {
       const name = 'w'.repeat(letters)
       const context = await browser.newContext({
         baseURL: server.url,
-        viewport: { width: 360, height: 700 },
+        viewport: { width, height: 700 },
         isMobile: true,
         hasTouch: true
       })
@@ -178,7 +182,7 @@ void describe('Room name width (REQ 13)', () => {
           `heading right ${String(measured.titleRight)} exceeds the page width ${String(measured.clientWidth)}`
         )
         // The page never grows wider than its viewport
-        assert.equal(measured.clientWidth, 360)
+        assert.equal(measured.clientWidth, width)
         assert.ok(
           measured.scrollWidth <= measured.clientWidth,
           `document scrollWidth ${String(measured.scrollWidth)} exceeds clientWidth ${String(measured.clientWidth)}`
