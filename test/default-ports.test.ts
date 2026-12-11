@@ -15,24 +15,50 @@ const root = fileURLToPath(new URL('..', import.meta.url))
  * dialed-URL and status checks. A runner where neither path works fails
  * loudly instead of skipping.
  */
-function canBind(port: number): Promise<boolean> {
+type BindProbe = 'ok' | 'EADDRINUSE' | 'EACCES' | 'EPERM' | 'other'
+
+function canBind(port: number): Promise<BindProbe> {
   return new Promise((resolve) => {
     const probe = net.createServer()
-    probe.once('error', () => {
-      resolve(false)
+    probe.once('error', (error: NodeJS.ErrnoException) => {
+      const { code } = error
+      resolve(
+        code === 'EADDRINUSE' || code === 'EACCES' || code === 'EPERM'
+          ? code
+          : 'other'
+      )
     })
     probe.once('listening', () =>
       probe.close(() => {
-        resolve(true)
+        resolve('ok')
       })
     )
     probe.listen(port, '0.0.0.0')
   })
 }
 
-function namespacesAvailable(): boolean {
-  const check = spawnSync('unshare', ['-Urn', 'true'], { stdio: 'ignore' })
-  return check.status === 0
+function probeNamespaces(): { available: boolean; detail: string } {
+  const check = spawnSync('unshare', ['-Urn', 'true'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'ignore', 'pipe']
+  })
+  if (check.status === 0) return { available: true, detail: 'ok' }
+  const error = check.error as NodeJS.ErrnoException | undefined
+  if (error?.code === 'ENOENT')
+    return { available: false, detail: 'missing command' }
+  if (error?.code === 'EACCES' || error?.code === 'EPERM')
+    return { available: false, detail: 'permission denied on launch' }
+  if (error) return { available: false, detail: 'other launch error' }
+  if (check.signal) return { available: false, detail: 'terminated by signal' }
+  const category = /operation not permitted|permission denied/i.test(
+    check.stderr
+  )
+    ? 'permission denied'
+    : 'other'
+  return {
+    available: false,
+    detail: `exit ${String(check.status)} (${category})`
+  }
 }
 
 /** Loopback starts down in a fresh network namespace; bring it up. */
@@ -79,11 +105,18 @@ async function runner(): Promise<
   }
 > {
   for (let attempt = 1; attempt <= 3; attempt++) {
-    directPorts ??= (await canBind(80)) && (await canBind(443))
+    let port80: BindProbe | 'not probed' = 'not probed'
+    let port443: BindProbe | 'not probed' = 'not probed'
+    if (directPorts === undefined) {
+      port80 = await canBind(80)
+      if (port80 === 'ok') port443 = await canBind(443)
+      directPorts = port80 === 'ok' && port443 === 'ok'
+    }
     if (directPorts) return retryingWhenNothingRan(run)
-    if (namespacesAvailable()) return retryingWhenNothingRan(runInNamespace)
+    const namespace = probeNamespaces()
+    if (namespace.available) return retryingWhenNothingRan(runInNamespace)
     console.error(
-      `Default-port probe ${String(attempt)} of 3: no direct 80/443 bind and no user namespace`
+      `Default-port probe ${String(attempt)} of 3: no direct 80/443 bind and no user namespace (80: ${port80}; 443: ${port443}; namespace: ${namespace.detail})`
     )
     directPorts = undefined
     await new Promise((resolve) => setTimeout(resolve, 500))
