@@ -21,9 +21,9 @@
     <script type="module" src="/room.js"></script>
   </head>
   <body>
-    <div id="error" hidden></div>
+    <div id="error" role="alert" hidden></div>
     <h1 id="title"></h1>
-    <h2 id="status"></h2>
+    <h2 id="status" role="status"></h2>
     <div class="attendees">
       <div id="attendees" class="attendee-grid"></div>
     </div>
@@ -38,7 +38,13 @@
         <button id="call" class="call" disabled>Join</button>
       </div>
       <label for="photo" id="self-label">
-        <video id="self" muted playsinline autoplay></video>
+        <video
+          id="self"
+          muted
+          playsinline
+          autoplay
+          aria-label="Your video"
+        ></video>
       </label>
       <input
         id="photo"

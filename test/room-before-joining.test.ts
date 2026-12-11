@@ -76,6 +76,31 @@ void describe('before joining', () => {
     assert.deepEqual(await showsCamera(room.page), { self: false, sent: [] })
   })
 
+  void test('announces status and errors, and names the self video', async () => {
+    const room = await openRoom('announce', withoutCamera)
+
+    // Live regions announce changes: status politely, errors assertively
+    assert.equal(await room.page.getAttribute('#status', 'role'), 'status')
+    assert.equal(await room.page.getAttribute('#error', 'role'), 'alert')
+
+    // The self video has an accessible name
+    assert.equal(
+      await room.page.getAttribute('#self', 'aria-label'),
+      'Your video'
+    )
+
+    // An error entry is a heading plus a paragraph, leaving one h1
+    await join(room)
+    await room.page.locator('#error:not([hidden])').waitFor()
+    assert.equal(await room.page.locator('h1').count(), 1)
+    assert.equal(await room.page.locator('#error h2').count(), 1)
+    assert.equal(await room.page.locator('#error p').count(), 1)
+    assert.match(
+      (await room.page.locator('#error h2').textContent()) ?? '',
+      /Camera and microphone/
+    )
+  })
+
   void test('without a camera, says why and still lets you join', async () => {
     const room = await openRoom('no camera', withoutCamera)
 

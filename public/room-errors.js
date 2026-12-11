@@ -3,7 +3,7 @@
 import { errorBox } from './room-elements.js'
 
 // One entry per kind of problem, so concurrent problems all stay visible
-/** @type {Map<string, { heading: HTMLHeadingElement, message: HTMLHeadingElement }>} */
+/** @type {Map<string, { heading: HTMLHeadingElement, message: HTMLParagraphElement }>} */
 const errorEntries = new Map()
 
 /**
@@ -15,8 +15,8 @@ export function showError(heading, message, key = heading) {
   let entry = errorEntries.get(key)
   if (!entry) {
     const box = document.createElement('div')
-    const headingElement = document.createElement('h1')
-    const messageElement = document.createElement('h2')
+    const headingElement = document.createElement('h2')
+    const messageElement = document.createElement('p')
     box.append(headingElement, messageElement)
     errorBox.append(box)
     entry = { heading: headingElement, message: messageElement }
