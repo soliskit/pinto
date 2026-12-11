@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import net from 'node:net'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { reportDefaultPortListener } from './default-port-listener.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 
@@ -113,6 +114,7 @@ async function runner(): Promise<
       directPorts = port80 === 'ok' && port443 === 'ok'
     }
     if (directPorts) return retryingWhenNothingRan(run)
+    if (port443 === 'EADDRINUSE') reportDefaultPortListener()
     const namespace = probeNamespaces()
     if (namespace.available) return retryingWhenNothingRan(runInNamespace)
     console.error(
