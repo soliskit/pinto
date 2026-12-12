@@ -373,6 +373,10 @@ jobs:
         with:
           node-version-file: package.json
           cache: npm
+      - name: Classify the port 443 listener at job start
+        if: contains(matrix.tests, 'default-ports')
+        continue-on-error: true
+        run: node --input-type=module -e "import { reportDefaultPortListener } from './test/default-port-listener.mjs'; reportDefaultPortListener()"
       # [PINTO] Every slice installs dependencies: Pinto's tests import
       # express, socket.io and peers, unlike zero-dependency Salutant.
       - run: npm ci
